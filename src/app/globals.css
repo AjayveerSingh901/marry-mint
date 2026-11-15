@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-mint: #164f42;
+  --color-mint-light: #e6efe8;
+  --color-cream: #faf8f2;
+  --color-ink: #23362f;
+  --color-muted: #65736a;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+}
+
+html {
+  background: var(--color-cream);
+}
+
+body {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #d7e8dc;
+}

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+coverage/
+package-lock.json
+next-env.d.ts
+*.tsbuildinfo
+.sites-runtime/
+.codex-preview/
+# Preserve the four supplied design documents during scaffolding.
+docs/PRD.md
+docs/SYSTEM_DESIGN.md
+docs/DATABASE_DESIGN.md
+docs/API_DESIGN.md
