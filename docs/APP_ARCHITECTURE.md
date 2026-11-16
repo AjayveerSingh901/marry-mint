@@ -17,7 +17,14 @@ no separate backend service. The scaffold does not implement these later feature
 
 ## Current implementation
 
-- A Server Component welcome page and responsive Tailwind styles.
+- A responsive public marketing homepage based on the approved minimalist Stitch
+  desktop design, using Server Components for content and Tailwind-backed styles.
+- Page-specific components and typed sample content in src/app/_components.
+  The wedding dashboard, invitation, task, and RSVP previews use local sample data.
+- Client Components for the mobile navigation and native Coming soon dialogs.
+  Sign in and Start planning open the dialogs. FAQ uses native details/summary.
+- Stitch wedding imagery in public/homepage and licensed, self-hosted Newsreader
+  and DM Sans fonts in src/app/fonts. Runtime and builds require no Stitch credentials.
 - Application origin validation with a local default and no required secrets.
 - GET /api/health: Node.js liveness, returning { data: { status: "ok" } }, no-store.
 - JSON success/error helpers. Unknown/internal errors expose generic messages.
@@ -28,6 +35,29 @@ no separate backend service. The scaffold does not implement these later feature
 Authentication, database connectivity, domain models, CRUD, public wedding pages,
 RSVP, email, uploads, and deployment have not been implemented. No claim in the
 original design documents changes the source status described here.
+
+## Public homepage milestone
+
+Approved on 16 November 2026. The homepage includes navigation, hero, sample
+wedding dashboard, wedding imagery, planning workflows, invitation/RSVP previews,
+feature summaries, FAQ, and closing action/footer. Its content describes planned
+V1 capabilities. Sample names, dates, tasks, and counts are illustrative.
+
+Feature claims follow the existing V1 scope. WhatsApp sharing is manual, RSVP
+reminders use email, and expenses track amounts paid and outstanding. The homepage
+does not advertise realtime updates, automated WhatsApp messages, budget limits,
+payment milestones, or event-specific member permissions. Unsupported popularity
+and pricing claims from the design were omitted.
+
+The wordmark uses Newsreader with a small CSS wedding-ring motif. Mobile layouts
+adapt the approved desktop composition. Account actions provide Coming soon
+feedback until authentication is implemented. Sample preview controls are rendered
+as static illustrations. Backend integrations remain separate feature milestones.
+
+The invitation and organiser previews share guest-specific invited events from
+the same sample data. Escape dismisses an open dialog before the mobile menu,
+preserving focus restoration. Dark sections use a light keyboard-focus outline;
+dialogs retain the blue outline on their light surface.
 
 ## Code organization
 
@@ -108,7 +138,9 @@ unqualified document hierarchy or assuming newer dates always win.
 The owner confirmed a fresh build. September notes describing completed code,
 existing tests/rate counters, or approved Stitch artwork are historical design
 context, not evidence of existing implementation. No matching artwork or code was
-present. Carry useful requirements forward and reconcile them before each feature.
+present in the initial scaffold. The public homepage now uses artwork fetched from
+the owner's Stitch project. Carry useful requirements forward and reconcile them
+before each feature.
 
 | Issue                          | Required treatment                                                                                                                                                                                        |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
