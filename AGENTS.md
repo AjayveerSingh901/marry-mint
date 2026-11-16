@@ -2,9 +2,21 @@
 
 ## Project status
 
-This is a fresh build. The current milestone is the initial Next.js scaffold.
+This is a fresh build. The initial scaffold and public homepage UI are complete.
+Read docs/PROJECT_STATUS.md for completed milestones and current progress.
 Implementation claims in the supplied design documents do not establish that
 features exist in this checkout. Inspect source and tests before reporting status.
+
+## Maintaining project progress
+
+Update docs/PROJECT_STATUS.md whenever a major feature is built or its delivery
+status materially changes. Add a dated milestone with its status, delivered scope,
+verification performed, and remaining work or limitations. Update the progress
+summary and retain earlier milestones so the file records the project's history.
+Distinguish UI previews and sample data from working backend integrations. Report
+only verification actually performed and identify anything still unverified.
+Keep architecture decisions and implementation boundaries consistent with
+docs/APP_ARCHITECTURE.md.
 
 ## Agreed choices
 
