@@ -2,7 +2,10 @@
 
 ## Project status
 
-This is a fresh build. The initial scaffold and public homepage UI are complete.
+This is a fresh build. The scaffold, public homepage UI, database connection
+preparation, signup/sign-in UI, account creation with initial sessions, working
+login/logout, and the protected wedding setup entry are complete.
+Password reset and working wedding creation/invitations are upcoming.
 Read docs/PROJECT_STATUS.md for completed milestones and current progress.
 Implementation claims in the supplied design documents do not establish that
 features exist in this checkout. Inspect source and tests before reporting status.
@@ -27,6 +30,13 @@ docs/APP_ARCHITECTURE.md.
 - Run basic checks from the start and expand meaningful tests with each feature.
 - Use Node.js 22 (the baseline is recorded in .nvmrc).
 - Use Biome for code linting and Prettier for formatting.
+- Account creation uses Argon2id, 15–128 Unicode-code-point passwords, fixed
+  seven-day database sessions, and HMAC-SHA-256 token hashes with SESSION_SECRET.
+  Spaces and passphrases are supported. Signup and login open /app, and logout
+  invalidates the current database session before clearing its cookie.
+- The owner requested application flows and manual review against the configured
+  application database visible in Compass, currently marry_mint_dev. Default tests
+  remain credential-free. Run isolated live database checks only when requested.
 
 ## Sources and boundaries
 
@@ -68,14 +78,16 @@ node_modules/next/dist/docs/.
 
 Use npm.cmd instead of npm when PowerShell blocks npm.ps1 on this machine.
 
-| Command            | Purpose                                         |
-| ------------------ | ----------------------------------------------- |
-| npm ci             | Install exact locked dependencies               |
-| npm run dev        | Start development server                        |
-| npm run check      | Formatting, lint, type checking, and unit tests |
-| npm run build      | Production build                                |
-| npm run start      | Serve an existing production build              |
-| npm run test:watch | Watch unit tests                                |
+| Command            | Purpose                                                  |
+| ------------------ | -------------------------------------------------------- |
+| npm ci             | Install exact locked dependencies                        |
+| npm run dev        | Start development server                                 |
+| npm run check      | Formatting, lint, type checking, and unit tests          |
+| npm run build      | Production build                                         |
+| npm run start      | Serve an existing production build                       |
+| npm run test:watch | Watch unit tests                                         |
+| npm run db:check   | Opt-in live database connection and authentication check |
+| npm run auth:check | Isolated registration, session, and transaction checks   |
 
 Type checking generates Next.js types before tsc. Never rely on the build to run
 lint. For changes, run relevant checks and the production build when affected.

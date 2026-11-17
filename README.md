@@ -3,9 +3,10 @@
 A shared wedding workspace for couples and their families, with invitation and
 photo-sharing experiences for guests who do not need accounts.
 
-This repository is a fresh build. The initial scaffold contains a responsive
-welcome page, a liveness endpoint, server configuration, API response helpers,
-and automated development checks. Authentication and wedding features are next.
+This repository is a fresh build with a public homepage, matching signup/sign-in
+screens, working registration, login/logout, and database-backed sessions. Both
+signup and login open the protected wedding setup entry at /app. Password reset
+and wedding creation/invitations follow in separate increments.
 
 ## Requirements
 
@@ -21,8 +22,8 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. No environment file, database, or provider account is
-required for this milestone.
+Open http://localhost:3000. Public pages and default checks run without credentials.
+Registration requires the database and session settings below.
 
 On this Windows machine, PowerShell may block the npm.ps1 launcher. Use the
 equivalent npm.cmd commands:
@@ -42,23 +43,91 @@ https://marry-mint.example. Do not include a path, credentials, query, or fragme
 Set the correct origin before building for a published environment.
 
 .env.local is ignored by Git. NEXT_PUBLIC_ settings are public; never use that
-prefix for secrets. Atlas configuration will be introduced with authentication.
+prefix for secrets.
+
+### Development database
+
+Set MONGODB_URI to the completed Atlas connection string in .env.local. Include
+the database username and URL-encoded password. Set MONGODB_DB_NAME explicitly;
+the example uses marry_mint_dev. The database name setting selects the application
+database independently of the URI's authentication database.
+Restart the development server after changing database settings.
+
+For the opt-in, read-only connection check, set MONGODB_TEST_URI and
+MONGODB_TEST_DB_NAME in .env.local. Use a dedicated development/test connection
+with a database user restricted to the non-production database. The allowed
+database names are marry_mint_dev and marry_mint_test. The check rejects
+NODE_ENV=production and never falls back to MONGODB_URI or MONGODB_DB_NAME.
+
+Run the check:
+
+```sh
+npm run db:check
+```
+
+This command loads .env.local when present, validates the dedicated target before
+opening a connection, uses the application connection helper with those settings,
+pings MongoDB, checks that a database user is authenticated, and disconnects when
+finished. It creates no collections or documents. A reachable anonymous local
+MongoDB instance will fail the authentication check. Keep live database checks
+separate from the credential-free default tests.
+
+The server-only connection is opened lazily by connectDatabase() in
+src/server/db/connection.ts. The homepage and /api/health continue to work without
+database credentials. Initial connection failures allow a later request to retry.
+Pool size is capped at 10, with a 10-second server-selection timeout. Collection
+and index auto-creation are disabled; introduce models and index setup with the
+features that use them.
+
+### Account creation
+
+Set SESSION_SECRET to 64 hexadecimal characters generated from 32 random bytes.
+Keep the value private in .env.local. Changing it invalidates existing sessions.
+Use NEXT_PUBLIC_APP_URL matching the browser's origin, including its port.
+
+At /signup, registration creates a user and seven-day database session atomically,
+sets an HttpOnly cookie, and opens /app. Passwords use Argon2id with
+a 15-character minimum and a 128-character maximum, counted as Unicode code points.
+Spaces and passphrases are supported. Email verification is outside V1 scope.
+The first authentication database operation deliberately creates the users,
+sessions, and auth_rate_limits collections and their required indexes. Atlas must
+support transactions, and the database user needs collection/index privileges.
+
+At /login, existing passwords are verified against the saved Argon2 hash. Sign out
+deletes the current session and expires its cookie. Signed-out visitors to /app
+return to /login; signed-in visitors to login/signup return to /app. The legacy
+/account-created route also redirects to /app. Password reset is upcoming.
+
+Normal app requests use MONGODB_URI and MONGODB_DB_NAME, currently marry_mint_dev.
+The owner requested manual flow verification in this application database through
+the browser and Compass. The Create a wedding and Join a wedding options currently
+show Coming soon feedback while those features are developed.
+
+Run the isolated registration checks with npm run auth:check. They require the
+dedicated MONGODB_TEST_URI, MONGODB_TEST_DB_NAME=marry_mint_test, and SESSION_SECRET.
+These checks create synthetic accounts, verify hashing, session expiry, concurrent
+registration and transaction rollback, and remove their own accounts/sessions.
+Required indexes remain in the test database and rate counters expire through TTL.
+The separate npm run db:check remains read-only.
+
 R2, Resend, Google Places, and cron settings will arrive with their features.
 
 ## Commands
 
-| Command              | Purpose                                      |
-| -------------------- | -------------------------------------------- |
-| npm run dev          | Start the Next.js development server         |
-| npm run lint         | Run Biome code linting                       |
-| npm run typecheck    | Generate Next.js types, then run TypeScript  |
-| npm run format:check | Check formatting                             |
-| npm run format       | Apply formatting to maintained project files |
-| npm test             | Run unit tests once                          |
-| npm run test:watch   | Run unit tests in watch mode                 |
-| npm run check        | Run formatting, lint, types, and tests       |
-| npm run build        | Build for production                         |
-| npm run start        | Serve the production build                   |
+| Command              | Purpose                                               |
+| -------------------- | ----------------------------------------------------- |
+| npm run dev          | Start the Next.js development server                  |
+| npm run lint         | Run Biome code linting                                |
+| npm run typecheck    | Generate Next.js types, then run TypeScript           |
+| npm run format:check | Check formatting                                      |
+| npm run format       | Apply formatting to maintained project files          |
+| npm test             | Run unit tests once                                   |
+| npm run test:watch   | Run unit tests in watch mode                          |
+| npm run db:check     | Verify configured database access and authentication  |
+| npm run auth:check   | Verify isolated registration and transaction behavior |
+| npm run check        | Run formatting, lint, types, and tests                |
+| npm run build        | Build for production                                  |
+| npm run start        | Serve the production build                            |
 
 The four supplied design documents are excluded from automatic formatting to
 preserve their contents. New code and documentation are checked normally.
@@ -88,6 +157,7 @@ changes are committed and pushed to GitHub.
 ```text
 src/app/              Pages, layouts, global styles, and REST route handlers
 src/server/config/    Validated application configuration
+src/server/db/        Server-only MongoDB connection and connection checks
 src/server/http/      API response and error handling
 docs/                 Product/design sources and application decisions
 .github/workflows/    Automated checks

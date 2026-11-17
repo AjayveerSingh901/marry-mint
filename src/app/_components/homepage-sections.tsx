@@ -1,6 +1,6 @@
 import Image from "next/image";
-import { Brand } from "./brand";
-import { ComingSoonButton } from "./coming-soon-button";
+import Link from "next/link";
+import { Brand } from "@/components/brand";
 import {
   faqs,
   features,
@@ -10,9 +10,9 @@ import {
 } from "./homepage-content";
 import { GuestPreview, WeddingPreview } from "./wedding-preview";
 
-export function HeroSection() {
+export function HeroSection({ signedIn = false }: { signedIn?: boolean }) {
   return (
-    <section className="hero" aria-labelledby="hero-title">
+    <section id="hero" className="hero" aria-labelledby="hero-title">
       <div className="page-container hero-grid">
         <div className="hero-copy">
           <p className="eyebrow hero-eyebrow">
@@ -29,9 +29,13 @@ export function HeroSection() {
             guests and RSVPs.
           </p>
           <div className="hero-actions">
-            <ComingSoonButton>
-              Start planning <span aria-hidden="true">↗</span>
-            </ComingSoonButton>
+            <Link
+              href={signedIn ? "/app" : "/signup"}
+              className="button button-primary"
+            >
+              {signedIn ? "Open workspace" : "Start planning"}{" "}
+              <span aria-hidden="true">↗</span>
+            </Link>
             <a className="text-link" href="#workflows">
               See how it works <span aria-hidden="true">→</span>
             </a>
@@ -294,7 +298,7 @@ export function FaqSection() {
   );
 }
 
-export function ClosingSection() {
+export function ClosingSection({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <section className="closing-section" aria-labelledby="closing-title">
       <div className="page-container">
@@ -310,9 +314,13 @@ export function ClosingSection() {
           happen.
         </p>
         <div className="closing-actions">
-          <ComingSoonButton className="button button-light">
-            Start planning <span aria-hidden="true">↗</span>
-          </ComingSoonButton>
+          <Link
+            href={signedIn ? "/app" : "/signup"}
+            className="button button-light"
+          >
+            {signedIn ? "Open workspace" : "Start planning"}{" "}
+            <span aria-hidden="true">↗</span>
+          </Link>
           <a href="#guest-experience" className="button button-outline">
             Explore the invitation preview
           </a>

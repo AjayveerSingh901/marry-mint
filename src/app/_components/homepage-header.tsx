@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Brand } from "./brand";
-import { ComingSoonButton } from "./coming-soon-button";
+import Link from "next/link";
+import { Brand } from "@/components/brand";
+import { SignoutButton } from "@/modules/auth/components/signout-button";
 import { navigation } from "./homepage-content";
 
-export function HomepageHeader() {
+export function HomepageHeader({ signedIn = false }: { signedIn?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -33,15 +34,21 @@ export function HomepageHeader() {
           ))}
         </nav>
         <div className="header-actions">
-          <ComingSoonButton
-            className="button button-text sign-in"
-            feature="Sign in"
+          {signedIn ? (
+            <div className="sign-in">
+              <SignoutButton />
+            </div>
+          ) : (
+            <Link href="/login" className="button button-text sign-in">
+              Sign in
+            </Link>
+          )}
+          <Link
+            href={signedIn ? "/app" : "/signup"}
+            className="button button-primary header-cta"
           >
-            Sign in
-          </ComingSoonButton>
-          <ComingSoonButton className="button button-primary header-cta">
-            Start planning
-          </ComingSoonButton>
+            {signedIn ? "My workspace" : "Start planning"}
+          </Link>
           <button
             ref={menuButtonRef}
             type="button"
@@ -70,9 +77,14 @@ export function HomepageHeader() {
             {item.label}
           </a>
         ))}
-        <ComingSoonButton className="button button-text" feature="Sign in">
-          Sign in
-        </ComingSoonButton>
+        <Link
+          href={signedIn ? "/app" : "/login"}
+          className="button button-text"
+          onClick={() => setMenuOpen(false)}
+        >
+          {signedIn ? "My workspace" : "Sign in"}
+        </Link>
+        {signedIn && <SignoutButton />}
       </nav>
     </header>
   );

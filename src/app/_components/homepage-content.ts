@@ -67,6 +67,14 @@ type PhotoStory = {
 };
 export const photoStories: PhotoStory[] = [
   {
+    image: "/homepage/invitation.png",
+    alt: "Wedding invitation stationery with delicate calligraphy and a sky-blue silk ribbon",
+    label: "An invitation to remember",
+    title: "Thoughtfully shared. Happily received.",
+    description:
+      "Share a personal invitation link and let guests RSVP without creating an account.",
+  },
+  {
     image: "/homepage/mehendi.png",
     alt: "Family and friends celebrating a Mehendi together in a sunlit courtyard",
     label: "Together, from the start",
@@ -81,14 +89,6 @@ export const photoStories: PhotoStory[] = [
     title: "A little calm in every sacred moment",
     description:
       "Give each ceremony its own time, place, and plan, so you can be present for the moments that matter.",
-  },
-  {
-    image: "/homepage/invitation.png",
-    alt: "Wedding invitation stationery with delicate calligraphy and a sky-blue silk ribbon",
-    label: "An invitation to remember",
-    title: "Thoughtfully shared. Happily received.",
-    description:
-      "Share a personal invitation link and let guests RSVP without creating an account.",
   },
 ];
 

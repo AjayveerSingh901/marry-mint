@@ -18,9 +18,13 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "db:check": "vitest run --mode database",
+    "auth:check": "vitest run --mode auth-database",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
+    "argon2": "^0.45.2",
+    "mongoose": "^9.12.1",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

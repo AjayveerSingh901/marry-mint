@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -12,7 +12,12 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include:
+      mode === "auth-database"
+        ? ["src/modules/auth/server/registration.integration.ts"]
+        : mode === "database"
+          ? ["src/server/db/connection.integration.ts"]
+          : ["src/**/*.test.ts"],
     clearMocks: true,
   },
-});
+}));

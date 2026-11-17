@@ -22,7 +22,19 @@ no separate backend service. The scaffold does not implement these later feature
 - Page-specific components and typed sample content in src/app/_components.
   The wedding dashboard, invitation, task, and RSVP previews use local sample data.
 - Client Components for the mobile navigation and native Coming soon dialogs.
-  Sign in and Start planning open the dialogs. FAQ uses native details/summary.
+  Sign in links to /login. Start planning links to /signup. FAQ uses native details/summary.
+- The homepage resolves its current session on the server. Authenticated visitors
+  get My workspace and Sign out navigation, with Open workspace actions in the
+  hero and closing section. Anonymous/expired sessions receive the sign-in/signup
+  actions. Only a boolean reaches homepage Client Components. Reading cookies
+  makes the homepage dynamically rendered; anonymous visits require no credentials.
+- A Server Component signup page at /signup with an interactive form and scoped,
+  Tailwind-backed CSS Module in src/modules/auth/components. The form provides
+  shared client/server validation, password visibility, and a working registration
+  request to POST /api/auth/signup.
+- A matching working sign-in page at /login with email/password validation and password
+  visibility. Both pages use AuthShell for their shared header, homepage link,
+  ceremonial panel, footer, and responsive styling. Account links connect the pages.
 - Stitch wedding imagery in public/homepage and licensed, self-hosted Newsreader
   and DM Sans fonts in src/app/fonts. Runtime and builds require no Stitch credentials.
 - Application origin validation with a local default and no required secrets.
@@ -31,10 +43,49 @@ no separate backend service. The scaffold does not implement these later feature
 - TypeScript strict mode, Biome, Prettier, and Vitest.
 - Tests for configuration rejection and prevention of internal-error disclosure.
 - GitHub Actions checks and production build with no provider credentials.
+- Lazy server-only Mongoose connection, database configuration validation, and
+  credential-free unit tests for connection reuse and recovery. The opt-in
+  npm run db:check command verifies connectivity and database-user authentication.
 
-Authentication, database connectivity, domain models, CRUD, public wedding pages,
-RSVP, email, uploads, and deployment have not been implemented. No claim in the
+Account creation, login/logout, database sessions, and a protected wedding setup
+entry at /app are implemented. Password reset, wedding-domain CRUD, public wedding pages,
+RSVP, email, uploads, and deployment remain upcoming. No claim in the
 original design documents changes the source status described here.
+
+## Database connection preparation
+
+Approved as a separate authentication preparation step on 16 November 2026.
+Mongoose is installed with the npm lockfile. src/server/config/database.ts validates
+MONGODB_URI and an explicit MONGODB_DB_NAME when database access is requested.
+The development database name is marry_mint_dev. Public page rendering, the
+liveness endpoint, default tests, and production builds remain credential-free.
+
+src/server/db/connection.ts shares the pending connection across concurrent
+requests and development reloads. Failed initial attempts release the cache for a
+later retry, and explicitly closed connections can reconnect. A one-shot close
+listener invalidates the matching cached attempt. Transient disconnected events
+and readyState 0 preserve the existing client so its driver can reconnect. Failed
+initial attempts remove their close listener. Connections use a
+maximum pool of 10, a zero minimum pool, and a 10-second server-selection timeout.
+Command buffering, automatic collection creation, and automatic index creation
+are disabled. Add models and deliberate index setup with authentication and later
+domains. Driver connection errors are replaced with a message that omits secrets.
+
+The opt-in npm run db:check uses Vitest's database mode to run only the read-only
+connection integration check. It requires dedicated MONGODB_TEST_URI and
+MONGODB_TEST_DB_NAME settings, accepts only marry_mint_dev or marry_mint_test,
+and rejects NODE_ENV=production before opening a connection. Use a non-production
+cluster and a database user restricted to the selected non-production database.
+It never falls back to application database settings. The check calls the same
+connection helper with the validated target, pings MongoDB, confirms a database
+user is authenticated, and disconnects. Keep this separate from credential-free
+npm run check and CI. Configuration labels cannot independently verify cluster
+ownership; provision the dedicated URI and database-user permissions accordingly.
+
+Live Atlas verification passed on 16 November 2026 after the private credentials
+were corrected. The check confirmed connection reuse, ping, and an authenticated
+database user. Model, index, and data-write verification will accompany the
+features that introduce them.
 
 ## Public homepage milestone
 
@@ -50,14 +101,67 @@ payment milestones, or event-specific member permissions. Unsupported popularity
 and pricing claims from the design were omitted.
 
 The wordmark uses Newsreader with a small CSS wedding-ring motif. Mobile layouts
-adapt the approved desktop composition. Account actions provide Coming soon
-feedback until authentication is implemented. Sample preview controls are rendered
+adapt the approved desktop composition. Start planning now opens the signup UI;
+Sign in now opens /login. Sample homepage preview controls are rendered
 as static illustrations. Backend integrations remain separate feature milestones.
 
 The invitation and organiser previews share guest-specific invited events from
 the same sample data. Escape dismisses an open dialog before the mobile menu,
 preserving focus restoration. Dark sections use a light keyboard-focus outline;
 dialogs retain the blue outline on their light surface.
+
+## Signup UI milestone
+
+Approved on 16 November 2026 from Stitch project 13100345171131312670, screen
+069887663e3746399711634f6ee71a17, Editorial Atelier Sign Up. The responsive page
+preserves the form, ceremonial panel, and footer. Its header uses the shared
+homepage Brand component with interlocking rings and matching typography after
+the logo consistency correction on 16 November 2026. It reuses the
+existing self-hosted fonts and adds no provider dependency. The Coming soon dialog
+component moved to src/components because both public routes use it.
+
+The original UI preview validated an eight-character letter/number password rule.
+The registration milestone below supersedes that rule with the agreed 15-character
+minimum. The owner removed the design's
+Default, Focus, Loading, and Error demo controls on 16 November 2026.
+Validation errors follow form submission. The registration milestone now connects
+successful submission to account persistence and a database-backed session.
+
+Signup fields and the submit button render disabled. A client mount effect enables
+them after hydration attaches the submit handler. This blocks native credential
+submission while JavaScript is unavailable or hydration is pending. The hydrated
+form continues to prevent native submission and uses the documented REST endpoint.
+
+Preview notices were removed as registration and sign-in became working features.
+
+The approved screen's concierge, seating, complimentary invitation, and Udaipur &
+London attribution copy is retained for visual review. These claims require content
+review against V1 scope and confirmed business details. They establish no delivered
+concierge, seating, pricing, or location capability.
+
+On 16 November 2026, the owner requested removal of the design's Atelier wording.
+Signup now uses Marry Mint branding, Create account, Creating your account, and
+Already have an account throughout the form and footer.
+
+## Sign-in UI milestone
+
+The initial sign-in UI was added on 17 November 2026 to match signup. Its client-only
+validation trims email and requires an existing password without applying signup
+length/composition rules. Password characters are preserved exactly. The form
+renders disabled until hydration attaches its submit handler. Valid submission
+initially displayed preview feedback. The working login/logout milestone below
+supersedes that preview behavior. Forgot password opens a Coming soon dialog.
+An upfront notice above the fields explains the preview and requests sample
+credentials. Both inputs reference the notice for assistive technology, and their
+placeholders reinforce sample use.
+Desktop/mobile homepage links and signup's Sign in link use /login. Create an
+account links back to /signup. This increment adds no authentication endpoint,
+session, database writes, or dependencies. The registration milestone below records
+the subsequent agreement on authentication choices.
+
+On 17 November 2026, the owner changed Return to Home on both authentication
+pages to the homepage URL / without a section fragment, superseding the earlier
+hero-targeted navigation choice.
 
 ## Code organization
 
@@ -124,9 +228,94 @@ plus weddingId. Validate linked entities in the same wedding. Cross-wedding
 resources return NOT_FOUND. Member-management mutations require ADMIN, and
 concurrent operations must never remove/demote the final Admin.
 
-Select the password library, session lifetime, token-hashing details, reset-session
-invalidation, origin/CSRF handling, rate counters, and database/index lifecycle
-before implementing authentication. Current scaffold helpers provide no auth.
+Registration uses the agreed Argon2id, fixed seven-day sessions, and HMAC-SHA-256
+token hashing choices. Password-reset session invalidation remains a decision for
+the reset increment. Wedding membership authorization accompanies onboarding and
+wedding-domain features.
+
+## Account creation milestone
+
+Approved on 17 November 2026. Signup validates a strict name/email/password contract
+on the browser and server. Name is limited to 120 characters and email to 254.
+Passwords preserve every character and allow 15–128 Unicode code points, including
+spaces and passphrases. Argon2id uses 64 MiB memory, three iterations, and one lane.
+Signup stores the original trimmed email plus its lowercase normalized value.
+
+POST /api/auth/signup validates the configured application Origin and Host, requires
+JSON, and bounds the actual request body at 16 KiB. These checks happen before any
+database access. Internal server URLs may differ behind a proxy; the trusted
+browser Origin and Host are checked against NEXT_PUBLIC_APP_URL.
+
+Server-only auth models use users, sessions, and auth_rate_limits. The first auth
+operation creates the required collections and indexes deliberately, with cached
+initialization across requests/reloads. Index creation failures fail closed and
+can retry. A unique emailNormalized index enforces uniqueness under concurrent
+registration. User creation and initial session creation share a MongoDB
+transaction, including rollback on session failure. Atlas must support transactions.
+
+SESSION_SECRET is a private 32-byte random value encoded as 64 hex characters,
+validated lazily. Tokens use 32 random bytes as base64url. Database sessions store
+only a domain-separated HMAC-SHA-256 token hash and a fixed seven-day expiry.
+This agreed choice resolves the earlier SHA-256 versus HMAC ambiguity for sessions.
+Cookie mmm_session is HttpOnly, SameSite=Lax, Path=/, and Secure in production.
+Server reads enforce expiresAt greater than the current time independently of TTL
+cleanup. Secret rotation invalidates existing cookies. User DTOs exclude hashes.
+
+Shared MongoDB fixed-window counters cap valid signup attempts at 60/minute
+globally and five per normalized email per 15 minutes. Email counter IDs use HMAC;
+their rows expire through TTL. Duplicate-account attempts count toward the limits.
+These initial thresholds are implementation choices for review. Index, counter,
+connection, or transaction failures prevent account creation and produce safe errors.
+
+The signup form prevents repeated in-flight submissions and shows real loading/error
+states. It initially opened /account-created, superseded by /app in the login/logout
+increment. The legacy confirmation route redirects to /app. Wedding creation and
+invitation acceptance remain later increments.
+The account page establishes identity only; wedding services must still resolve
+current membership and tenant authorization when implemented.
+
+npm run auth:check is an opt-in write test requiring dedicated MONGODB_TEST_URI,
+MONGODB_TEST_DB_NAME=marry_mint_test, and SESSION_SECRET. It verifies registration,
+password hashing, sessions, concurrent duplicate signup, and transaction rollback,
+then deletes only its synthetic users/sessions. Required test indexes remain and
+rate counters expire through TTL. npm run db:check remains read-only. Default
+checks, public pages, and production builds remain credential-free.
+
+## Login/logout and wedding setup entry
+
+Approved on 17 November 2026. POST /api/auth/login validates strict email/password
+input, normalizes email, and verifies the saved Argon2 hash. Existing passwords
+are preserved exactly; signup minimum-length/composition rules are not reapplied.
+Unknown emails use a public dummy Argon2 hash so verification still performs
+password-hashing work. Missing accounts, wrong passwords, and malformed stored
+hashes return the same generic credentials error. Successful login creates a fresh
+seven-day session, sets the existing HttpOnly cookie, and returns a safe user DTO.
+Current accounts have no implemented wedding membership, so hasWedding is false.
+Membership resolution will accompany wedding onboarding.
+
+Both signup and login check the email-specific counter before charging their
+sitewide counter. Attempts rejected by the email limit consume no sitewide quota.
+Login uses separate shared MongoDB counters capped at 60 attempts/minute globally
+and ten per normalized email per 15 minutes. These are initial implementation
+thresholds. Login and logout validate the configured Origin and Host. Login also
+uses the bounded JSON request reader. Logout requires no request body, deletes
+the presented session by its HMAC hash, then expires the cookie. An absent/expired
+session returns 401 and clears a stale cookie; database deletion failure preserves
+the cookie for retry and returns a safe error.
+
+Both forms navigate to /app with a fresh document after authentication. The private
+page validates the current session and expiry before rendering the signed-in user's
+details. Unsigned visitors redirect to /login. Authenticated visitors to /signup
+or /login redirect to /app. Sign out opens /login after server invalidation.
+The owner selected the wedding setup entry with Create a wedding and Join a wedding
+options. Both currently give Coming soon feedback. Wedding persistence,
+memberships, and invitations are the next feature.
+
+The owner requested normal app flows and manual verification using the application
+database visible in Compass, currently marry_mint_dev. App requests consistently
+use MONGODB_URI/MONGODB_DB_NAME. Default tests use mocks and local cryptography;
+the optional isolated database check commands remain separate and require an
+explicit request before use. No test-database operation is part of this increment.
 
 ## Source documents and unresolved decisions
 
@@ -146,7 +335,7 @@ before each feature.
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Guest tokens                   | API sections 44/108 explicitly introduce stable stored sharing secrets; session/reset/member tokens remain hashed. Ordinary CRUD must not disclose guest tokens.                                          |
 | Gallery tokens                 | Database sections 19/20 still specify hash-only storage; API section 108 recommends a recoverable sharing secret. Resolve before creating the Wedding model.                                              |
-| Token hashing                  | Database section 10 mentions SHA-256; later notes refer to existing HMAC rules. Choose the algorithm/key policy before auth; no existing implementation establishes it.                                   |
+| Token hashing                  | Sessions now use owner-approved HMAC-SHA-256 with SESSION_SECRET. Resolve reset/member token details with those features.                                                                                 |
 | Photos                         | The lifecycle addendum explicitly introduces PENDING/READY/DELETED and replaces metadata hard deletion with a hidden tombstone. Reconcile the earlier schema/index/API examples when implementing photos. |
 | Task sorting                   | Task-specific notes say newest creation first; general sorting says dueDate ascending. Select and document the default with Tasks.                                                                        |
 | Cron                           | The API specifies POST while Vercel Cron invokes GET. Reconcile invocation and secret verification before email jobs.                                                                                     |
@@ -177,7 +366,8 @@ Vitest currently covers server logic in Node. Add component testing when there
 are interactive components and Playwright when a complete user journey exists.
 Database integration tests must use an isolated test database supporting the
 transactions under test; provider tests must be separately opt-in. Default checks
-must remain credential-free. Current tests do not verify Atlas or provider behavior.
+must remain credential-free. Default tests use mocks; db:check and auth:check
+separately verify Atlas behavior. Provider checks accompany their features.
 
 ## Incremental roadmap
 
