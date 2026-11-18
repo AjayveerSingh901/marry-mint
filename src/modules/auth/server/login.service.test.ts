@@ -7,6 +7,11 @@ import {
 import { verifyLoginPassword } from "./password";
 import { limitLogin } from "./rate-limit";
 import { ensureAuthStorage } from "./storage";
+import { findWeddingForUser } from "@/modules/weddings/server/wedding.repository";
+
+vi.mock("@/modules/weddings/server/wedding.repository", () => ({
+  findWeddingForUser: vi.fn(),
+}));
 
 vi.mock("./authentication.repository", () => ({
   findCredentials: vi.fn(),
@@ -31,6 +36,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("working sign in", () => {
+  it("reports an existing wedding from current membership on sign in", async () => {
+    vi.mocked(findWeddingForUser).mockResolvedValue({ id: "wedding" } as never);
+    expect((await loginAccount(input)).hasWedding).toBe(true);
+    expect(findWeddingForUser).toHaveBeenCalledWith("user-id");
+  });
   it("normalizes lookup email, verifies the exact password, and creates a fresh hashed session", async () => {
     const result = await loginAccount(input);
     expect(findCredentials).toHaveBeenCalledWith("priya@example.com");

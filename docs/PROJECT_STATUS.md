@@ -1,18 +1,23 @@
 # marry-mint project status
 
-Last updated on 17 November 2026.
+Last updated on 18 November 2026.
 
 ## Progress summary
 
-| Milestone                             | Status   | Completed        | Reference    |
-| ------------------------------------- | -------- | ---------------- | ------------ |
-| Project scaffold                      | Complete | 15 November 2026 | `3780c77`    |
-| Public homepage UI                    | Complete | 16 November 2026 | `07cfd22`    |
-| Database connection preparation       | Complete | 16 November 2026 | Working tree |
-| Signup UI                             | Complete | 16 November 2026 | Working tree |
-| Sign-in UI                            | Complete | 17 November 2026 | Working tree |
-| Account creation and initial sessions | Complete | 17 November 2026 | Working tree |
-| Login/logout and wedding setup entry  | Complete | 17 November 2026 | Working tree |
+| Milestone                                | Status                              | Completed        | Reference    |
+| ---------------------------------------- | ----------------------------------- | ---------------- | ------------ |
+| Project scaffold                         | Complete                            | 15 November 2026 | `3780c77`    |
+| Public homepage UI                       | Complete                            | 16 November 2026 | `07cfd22`    |
+| Homepage auth-page colors and typography | Complete                            | 18 November 2026 | This update  |
+| Database connection preparation          | Complete                            | 16 November 2026 | Working tree |
+| Signup UI                                | Complete                            | 16 November 2026 | Working tree |
+| Sign-in UI                               | Complete                            | 17 November 2026 | Working tree |
+| Account creation and initial sessions    | Complete                            | 17 November 2026 | Working tree |
+| Login/logout and wedding setup entry     | Complete                            | 17 November 2026 | Working tree |
+| Wedding creation and ADMIN membership    | Complete; manual flow verified      | 17 November 2026 | This update  |
+| Simple wedding screens, edit/delete      | Complete; manual flow verified      | 17 November 2026 | This update  |
+| Wedding edit replacement protection      | Implemented; automated verification | 18 November 2026 | This update  |
+| Wedding dashboard and workspace sidebar  | Complete; owner manual test passed  | 18 November 2026 | This update  |
 
 The application runs locally with a responsive public homepage and illustrative
 wedding-planning content and a responsive signup UI at /signup. Start planning
@@ -23,7 +28,18 @@ Manual Chrome checks verified signup validation, account creation, duplicate-ema
 rejection, and session persistence across refresh on localhost.
 Server-only Mongoose connection infrastructure is implemented. The live Atlas
 connection, database-user authentication, ping, and connection reuse checks pass.
-Password reset, wedding creation, and invitation acceptance are upcoming.
+Wedding creation and ADMIN membership are implemented with a saved wedding
+workspace with compact, image-free details and editing/deletion. Accounts without
+a wedding open creation directly. Manual Chrome verification passed creation,
+editing, optional time clearing, persistence across refresh/login, and confirmed
+deletion. Broader authorization review remains pending.
+The wedding dashboard now includes saved wedding cards, a calendar countdown,
+and all thirteen sidebar destinations. Future sections show Coming soon pages.
+Manual Chrome checks passed dashboard/section navigation, phone drawer behavior,
+and sampled signed-out access guards.
+The owner confirmed that manual testing passed on 18 November 2026 and approved
+committing and pushing this increment to dev.
+Password reset and invitation acceptance are upcoming.
 
 The [application architecture](APP_ARCHITECTURE.md) records technical decisions,
 implementation boundaries, unresolved design questions, and the proposed roadmap.
@@ -382,6 +398,238 @@ database HTTP checks verified anonymous navigation, signed-in workspace/logout
 actions, absence of sign-in/signup links while authenticated, and restored public
 navigation after logout. Removed only the generated review account and its sessions.
 Browser automation timed out, so interactive visual verification remains pending.
+
+### 17 November 2026 — Wedding creation and ADMIN membership
+
+**Status** — Implemented. Live and interactive visual review pending.
+
+Fetched the owner's Create Your Wedding screen from Stitch and adapted it to the
+signup page's blue-and-gold colors, shared logo, typography, and form styling.
+Added /app/wedding/new with required names, date, manual location, and editable
+time zone, plus optional title and description. Included validation, first-error
+focus, hydration-safe submission, pending state, and retry feedback that retains
+entered details. The optional section opens when its invalid field needs focus.
+
+Added POST /api/wedding, wedding/membership models, indexes, storage initialization,
+and a transaction creating the wedding and first ADMIN together. Unique membership
+constraints prevent multiple weddings for one user. Reads resolve the session and
+current membership before loading saved details. Existing members return to /app;
+login reports hasWedding from current membership. Ordinary DTOs exclude gallery
+tokens. API section 108's explicit recoverable-token exception governs gallery
+storage. Sharing and publication remain disabled.
+
+**Verification** — npm run check passed formatting, lint, type checking, and all
+165 tests. New coverage verifies calendar dates, time zones, required fields,
+ownership injection rejection, hydration-safe submission, session authorization,
+membership lookup, transaction participation, duplicate membership handling,
+slug collision retry, persistence constraints, and safe API errors. Tests verify
+both writes use the same transaction, duplicate-key mapping, and unique-index
+declarations. Actual transaction rollback and concurrent writes remain unverified.
+A webpack production build passed.
+The default Turbopack build failed while starting its CSS worker with exit code 0.
+Local HTTP checks confirmed signed-out /app/wedding/new redirects to /login and
+/signup returns 200. The attempted application-database flow check stopped before
+creating records because Atlas reported ReplicaSetNoPrimary with TLS handshake
+errors. The browser review tool timed out. No live wedding writes were verified.
+
+**Remaining work** — Complete live creation, concurrency/rollback, tenant-isolation,
+return-after-login, and responsive browser review when database/browser access is
+available. Member invitations/joining, password reset, and planning modules follow
+in separate increments.
+
+### 17 November 2026 � Simple wedding screens, editing, and deletion
+
+**Status** � Implemented; live and interactive visual review pending.
+
+Replaced the large wedding hero and photo with a compact details card and smaller
+headings, retaining blue/gold branding on warm ivory. Users without a wedding now
+open creation directly after signup/login. Added prefilled editing and authorized
+PATCH updates that preserve the public slug and existing location metadata.
+
+Date inputs explicitly separate day, month, and year in both forms; saved calendar
+dates display without a time-zone shift. Added a friendly time-zone selector with
+India as the default. Existing stored dates are not rewritten automatically.
+
+Added an ADMIN-only Delete wedding action with confirmation. Its API archives the
+wedding, disables sharing, and removes memberships in the same transaction before
+returning to creation. A stale confirmation cannot delete a replacement wedding.
+No real user wedding was deleted during verification.
+
+**Verification** � Formatting, lint, type checking, and credential-free unit tests
+cover date display/prefill, edit authorization and validation, deletion permissions,
+stale requests, retries, transaction participation, and same-origin API behavior.
+npm.cmd run check passed all checks and 188 tests across 29 files.
+npx.cmd next build --webpack succeeded after retrying outside the sandbox when
+Windows denied creation of a generated .next directory. The default Turbopack
+CSS-worker failure remains an environment limitation. The development server
+reported Ready on localhost:3000. Subsequent HTTP smoke checks timed out
+from this tool environment, so current reachability was not verified.
+
+**Remaining work** � Live create/edit/delete and rollback verification against the
+configured application database, plus interactive desktop/mobile and dialog focus
+review. Earlier Atlas TLS/primary-discovery errors blocked live wedding checks.
+Member invitations, password reset, and planning features remain later increments.
+
+### 17 November 2026 � Manually entered wedding time
+
+**Status** � Implemented, with live persistence and interactive review pending.
+
+Replaced the time-zone selector and saved time-zone display with an optional
+Wedding time field. Create/edit accept local hours and minutes, retain the entered
+clock time, prefill it on editing, and allow clearing it. Existing weddings without
+a saved time display To be decided. Added optional weddingTime to validation,
+persistence, and authorized reads. Existing timeZone metadata is retained in the
+backend as described in APP_ARCHITECTURE.md.
+
+**Verification** � Pending final checks for this increment. Credential-free tests
+cover valid/invalid times, midnight, blank and older values, editing/clearing,
+persistence arguments, readback, and display without conversion.
+
+**Remaining work** � Live database persistence and interactive browser review.
+
+### 17 November 2026 � Recurring sign-in connection failure
+
+**Status** � Connection fix verified. Owner sign-in confirmation pending.
+
+Diagnosed repeated sign-in HTTP 500 responses after roughly ten seconds. Direct
+read-only connections to the configured application database reproduced Atlas
+TLS/primary-selection failures. Two repeated IPv4 connections succeeded. Set the
+shared MongoDB connection to IPv4 and restarted the development server.
+
+**Verification** � npm.cmd run check passed formatting, lint, type checking, and
+205 tests. The connection test checks the IPv4 setting. A synthetic invalid login
+through the running app returned INVALID_CREDENTIALS (401), demonstrating database
+access through the sign-in endpoint. It created no account or session. The
+webpack production build passed.
+
+**Remaining work** � Confirm successful sign-in with the owner's account and
+observe whether the environment remains stable over longer use.
+
+### 18 November 2026 — Reject edits from a replaced wedding
+
+Edit submissions include expectedWeddingId from the wedding originally opened.
+The strict PATCH contract requires a valid ID and actual editable fields. The
+repository checks the ID against current membership before updating. A mismatch
+returns WEDDING_CHANGED (409), and the form asks the user to reopen editing. The
+precondition is excluded from saved fields. Tenant access still comes from the
+authenticated membership.
+
+**Verification** — npm.cmd run check passed formatting, lint, type checking, and
+all 213 tests. npx.cmd next build --webpack passed. Regression coverage includes old edits
+after replacement for ADMIN and MANAGER, missing/malformed preconditions,
+ID-only requests, matching-wedding updates, and the API conflict response.
+
+**Remaining work** — Live two-tab reproduction and interactive browser review.
+
+### 18 November 2026 — Manual wedding-flow verification
+
+**Status** — Live creation, editing, and confirmed deletion verified in Chrome on
+localhost:3000.
+
+**Verification** — A dedicated synthetic account opened wedding creation after
+signup. Empty and whitespace-only required fields were rejected. With valid
+names/location, 31 February 2027 was rejected. Creating a wedding dated 29 February
+2028 with optional title/description succeeded. Blank time displayed To be decided.
+Reopening creation redirected to the saved wedding. Edit fields were prefilled,
+and leaving edit discarded an unsaved name change. Saved name/location/date changes
+and midnight displayed correctly after refresh. Midnight prefilled on reopening
+edit, and clearing it restored To be decided. Signing out and back in returned to
+the saved wedding. The details and forms were visually reviewed in the available
+Chrome window, approximately 780 pixels wide.
+
+The delete dialog opened with Keep wedding as its initial focus, followed by Delete
+wedding on Tab. Escape closed it and restored focus to the trigger. Keep wedding
+also cancelled deletion, and a refresh retained the saved wedding.
+
+After explicit owner confirmation, Delete wedding returned to a blank creation
+form. Refresh and direct visits to /app and /app/wedding/edit continued to open
+/app/wedding/new. The account remained signed in. Database archival fields and
+membership removal were not independently inspected.
+
+**Remaining work** — Mobile-width review, MANAGER/tenant isolation, stale-tab
+replacement, concurrent writes, and transaction rollback were not manually tested.
+The synthetic account wedding-qa-mwlm4i5w@example.com remains in the configured
+application database. QA Wedding – Leap Day was deleted through the application’s
+archival flow. No application code was changed.
+
+### 18 November 2026 — Homepage colors and typography
+
+Matched the homepage to the signup/sign-in palette with warm ivory surfaces,
+gold accents, blue buttons, dark navy text, italic Newsreader headings, and
+DM Sans body text. A homepage-scoped CSS Module provides the styling. The existing
+content, images, section order, spacing, responsive layout, and actions are retained.
+The light closing section and footer use blue keyboard-focus outlines.
+
+**Verification** — npm.cmd run check passed formatting, lint, type checking, and
+213 tests. npx.cmd next build --webpack passed. The in-app browser preview showed
+the updated hero and closing/footer at approximately 750 pixels wide. Additional
+desktop and narrow mobile visual review remains available for follow-up.
+
+### 18 November 2026 — Wedding dashboard and workspace sidebar
+
+**Status** — Implemented. Manual dashboard/navigation checks passed.
+
+Fetched the owner's desktop and mobile dashboard screens from Stitch. Added the
+cream/gold dashboard with saved couple, date/time, location, and a calendar-day
+countdown. Reused the current logo and working edit/delete actions. The countdown
+handles the wedding day and past weddings, and uses the saved wedding time zone
+internally. The entered clock time displays without conversion.
+
+Added the shared desktop sidebar and mobile modal drawer. All thirteen requested
+destinations have navigation, with twelve future sections opening protected Coming
+soon pages. Unknown sections return 404. Dashboard and section pages resolve the
+current session and membership, and users without a wedding open creation.
+Upcoming celebrations remains an empty state. Sample venue, ceremony, verification,
+Atelier, timezone-display, and cloud-sync claims from the exports are omitted in
+favor of saved application data and the owner's prior preferences.
+
+**Verification** — npm.cmd run check passed formatting, lint, type checking, and
+237 tests. Coverage includes direct-page authorization, all future destinations,
+unknown routes, date/time display, ADMIN-only deletion controls, and countdown
+behavior across time zones, leap days, DST, today, and past dates. The final webpack
+production build passed. Live read-only HTTP checks confirmed health 200,
+signed-out redirects to /login for /app, /app/events, and /app/settings, and a
+404 response for an unknown section.
+
+**Manual verification, 18 November 2026** — Used the existing signed-in Admin
+session in Google Chrome at localhost:3000. Saved couple, date, time, location,
+and the 402-day countdown to 25 December 2027 displayed correctly. Reviewed the
+desktop layout at approximately 1536 pixels, compact layout at 780 pixels, and
+393 × 852 iPhone 16 emulation. Phone cards stacked without visible horizontal
+overflow in the reviewed area. All twelve future sidebar destinations opened the
+matching Coming soon page, and Return to dashboard worked. Lower desktop links
+were reachable by scrolling the sidebar. Active desktop destinations highlighted.
+The drawer initially focused Close, closed with Escape and restored trigger
+focus, and closed after Events navigation. All destinations were visible in the
+phone drawer, and selecting Settings opened its matching page and closed it.
+An isolated signed-out Chrome window redirected /app, /app/events, and
+/app/settings to /login. An unknown section displayed 404. The original signed-in
+window was left on /app. No wedding data was changed.
+
+**Remaining work** — MANAGER/tenant-isolation checks, the no-wedding guard in this
+increment, today/past-date countdown behavior, and live breakpoint changes while
+the drawer is open were not manually exercised. Events, Tasks, Guests,
+invitations/RSVP, team management, vendors, expenses, website, gallery, livestream,
+notifications, and settings are future features.
+
+### 18 November 2026 — Owner acceptance of the dashboard increment
+
+**Status** — Owner-reported manual test passed. Approved for commit and push to dev.
+
+The owner reviewed the application and confirmed that manual testing passed for
+the completed increment. This acceptance covers the delivered dashboard and
+workspace navigation alongside the wedding flows and homepage styling prepared
+in this update. The existing verification records above retain the detailed scope
+of automated checks and browser review.
+
+**Verification** — The latest implementation checks passed formatting, lint,
+type checking, and all 237 tests. The webpack production build passed. The owner's
+manual-test confirmation supplements those checks. It does not establish coverage
+of every remaining edge case recorded in earlier milestones.
+
+**Remaining work** — Broader MANAGER/tenant-isolation, concurrent-write/rollback,
+and stale-tab live checks remain as recorded above. Future sidebar sections are
+Coming soon destinations. Events is the next planned feature increment.
 
 ## Maintaining this file
 

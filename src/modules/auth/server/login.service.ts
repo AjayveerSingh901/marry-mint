@@ -1,5 +1,6 @@
 import "server-only";
 import { AppError } from "@/server/http/errors";
+import { findWeddingForUser } from "@/modules/weddings/server/wedding.repository";
 import { signinSchema } from "../contracts";
 import {
   findCredentials,
@@ -33,13 +34,14 @@ export async function loginAccount(input: unknown) {
       "Invalid email or password.",
       401,
     );
+  const wedding = await findWeddingForUser(String(user._id));
   await createLoginSession(user._id, {
     tokenHash: session.tokenHash,
     expiresAt: session.expiresAt,
   });
   return {
     user: { id: String(user._id), name: user.name, email: user.email },
-    hasWedding: false,
+    hasWedding: Boolean(wedding),
     token: session.token,
     expiresAt: session.expiresAt,
   };

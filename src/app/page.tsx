@@ -1,4 +1,5 @@
 import { HomepageHeader } from "./_components/homepage-header";
+import styles from "./homepage.module.css";
 import {
   ClosingSection,
   FaqSection,
@@ -16,7 +17,7 @@ export default async function Home() {
   );
   const signedIn = Boolean(user);
   return (
-    <>
+    <div className={styles.page}>
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
@@ -31,7 +32,7 @@ export default async function Home() {
         <ClosingSection signedIn={signedIn} />
       </main>
       <HomepageFooter />
-    </>
+    </div>
   );
 }
 import { cookies } from "next/headers";

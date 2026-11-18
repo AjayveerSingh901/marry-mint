@@ -5,8 +5,12 @@ photo-sharing experiences for guests who do not need accounts.
 
 This repository is a fresh build with a public homepage, matching signup/sign-in
 screens, working registration, login/logout, and database-backed sessions. Both
-signup and login open the protected wedding setup entry at /app. Password reset
-and wedding creation/invitations follow in separate increments.
+signup and login open /app. Users can create a wedding at /app/wedding/new and
+return to a wedding dashboard with saved details, countdown, editing, and confirmed
+admin deletion. The sidebar opens protected Coming soon pages for future features.
+Accounts without a wedding open creation directly. Wedding creation and its initial ADMIN membership
+share a database transaction. Manual wedding-flow and dashboard review have passed.
+Password reset and wedding invitations follow in separate increments.
 
 ## Requirements
 
@@ -100,8 +104,8 @@ return to /login; signed-in visitors to login/signup return to /app. The legacy
 
 Normal app requests use MONGODB_URI and MONGODB_DB_NAME, currently marry_mint_dev.
 The owner requested manual flow verification in this application database through
-the browser and Compass. The Create a wedding and Join a wedding options currently
-show Coming soon feedback while those features are developed.
+the browser and Compass. Wedding creation, editing, and archival/deletion are
+implemented; joining through an invitation remains upcoming.
 
 Run the isolated registration checks with npm run auth:check. They require the
 dedicated MONGODB_TEST_URI, MONGODB_TEST_DB_NAME=marry_mint_test, and SESSION_SECRET.

@@ -63,6 +63,7 @@ describe("database connection", () => {
       expect.any(String),
       expect.objectContaining({
         dbName: "marry_mint_dev",
+        family: 4,
         autoCreate: false,
         autoIndex: false,
       }),

@@ -5,7 +5,14 @@
 This is a fresh build. The scaffold, public homepage UI, database connection
 preparation, signup/sign-in UI, account creation with initial sessions, working
 login/logout, and the protected wedding setup entry are complete.
-Password reset and working wedding creation/invitations are upcoming.
+Wedding creation, ADMIN memberships, compact saved details, editing, and confirmed
+ADMIN-only wedding archival/deletion are implemented. Accounts without a wedding
+open creation directly.
+The protected wedding dashboard and full sidebar are implemented. Future sidebar
+sections open authorized Coming soon pages; their features remain upcoming.
+Manual wedding-flow and dashboard/navigation review have passed, including owner
+acceptance. Broader authorization, concurrency, and rollback review remain pending.
+Password reset and wedding invitations are upcoming.
 Read docs/PROJECT_STATUS.md for completed milestones and current progress.
 Implementation claims in the supplied design documents do not establish that
 features exist in this checkout. Inspect source and tests before reporting status.

@@ -16,6 +16,8 @@ export async function connectDatabase() {
   const attempt: Promise<typeof mongoose> = mongoose
     .connect(uri, {
       dbName,
+      // The development network intermittently fails Atlas TLS with automatic address selection.
+      family: 4,
       maxPoolSize: 10,
       minPoolSize: 0,
       serverSelectionTimeoutMS: 10_000,

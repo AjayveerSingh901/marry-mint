@@ -1,0 +1,174 @@
+@reference "./globals.css";
+
+.page {
+  --color-ink: #011d35;
+  --color-muted: #434955;
+  background: #f8f9ff;
+  color: #011d35;
+  font-family: var(--font-sans);
+}
+
+.page :global(.site-header),
+.page :global(.stories-section),
+.page :global(.site-footer) {
+  background: #f8f9ff;
+}
+
+.page :global(.hero),
+.page :global(.closing-section) {
+  background:
+    radial-gradient(circle at top right, #cca3520a, transparent 50%),
+    radial-gradient(circle at bottom left, #0057b808, transparent 50%),
+    linear-gradient(135deg, #faf7f2, #f4efe6, #eae2d5);
+}
+
+.page :global(.guest-section),
+.page :global(.faq-section),
+.page :global(.workflow-card),
+.page :global(.feature-card) {
+  background: #fcfaf6;
+}
+
+.page :global(.site-header),
+.page :global(.mobile-navigation) {
+  border-color: #dbe6f8;
+}
+
+.page :global(.preview-panel),
+.page :global(.event-card),
+.page :global(.task-card),
+.page :global(.task-card .task-assignee),
+.page :global(.story-card),
+.page :global(.workflow-card),
+.page :global(.workflow-example),
+.page :global(.feature-card),
+.page :global(.faq-list details),
+.page :global(.guest-row),
+.page :global(.invitation-family),
+.page :global(.invitation-event),
+.page :global(.invitation-top),
+.page :global(.preview-heading),
+.page :global(.preview-bottom),
+.page :global(.example-heading),
+.page :global(.example-footer),
+.page :global(.feature-detail),
+.page :global(.guest-list-note),
+.page :global(.hero-benefits),
+.page :global(.footer-bottom),
+.page :global(.menu-toggle) {
+  border-color: #e3dac9;
+}
+
+.page :global(.hero h1),
+.page :global(.section-heading h2),
+.page :global(.closing-section h2),
+.page :global(.story-copy h3),
+.page :global(.workflow-card > h3),
+.page :global(.invitation-title h3),
+.page :global(.guest-list-preview .preview-heading h3) {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.page :global(.eyebrow),
+.page :global(.workflow-label),
+.page :global(.sample-label),
+.page :global(.story-image > span),
+.page :global(.invitation-top .preview-label) {
+  color: #71541a;
+}
+
+.page :global(.status-dot) {
+  background: #cca352;
+}
+
+.page :global(.brand-rings::before) {
+  border-color: #cca352;
+}
+
+.page :global(.site-footer .brand-rings::after) {
+  border-color: #0057b8;
+}
+
+.page :global(.hero-description),
+.page :global(.hero-benefits span),
+.page :global(.desktop-navigation a),
+.page :global(.preview-bottom),
+.page :global(.invitation-title p:last-child),
+.page :global(.invitation-event p),
+.page :global(.preview-note),
+.page :global(.guest-row p),
+.page :global(.guest-list-note),
+.page :global(.feature-card > p:not(.feature-detail)),
+.page :global(.faq-list details p),
+.page :global(.closing-section h2 + p),
+.page :global(.footer-top nav a),
+.page :global(.footer-bottom) {
+  color: #434955;
+}
+
+.page :global(.status-pill),
+.page :global(.feature-symbol) {
+  background: #f4efe6;
+  color: #71541a;
+}
+
+.page :global(.example-field),
+.page :global(.event-card),
+.page :global(.rsvp-summary),
+.page :global(.event-selection),
+.page :global(.invitation-family) {
+  background: #faf7f2;
+}
+
+.page :global(.event-card-meta span:last-child) {
+  background: #f4efe6;
+  color: #71541a;
+}
+
+.page :global(.event-selection.selected) {
+  border-color: #cca352;
+}
+
+.page :global(.invitation-preview) {
+  background: #fffdf9;
+}
+
+.page :global(.invitation-preview::before) {
+  background: linear-gradient(90deg, #d8e2ff, #0057b8, #cca352);
+}
+
+.page :global(.closing-section),
+.page :global(.site-footer) {
+  --focus-outline: #0057b8;
+  color: #011d35;
+}
+
+.page :global(.button-primary),
+.page :global(.closing-actions .button-light) {
+  background: #0057b8;
+  color: white;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.page :global(.button-primary:hover),
+.page :global(.closing-actions .button-light:hover) {
+  background: #004799;
+}
+
+.page :global(.closing-actions .button-outline) {
+  border-color: #928779;
+  color: #011d35;
+}
+
+.page :global(.closing-actions .button-outline:hover) {
+  background: #ffffffcc;
+}
+
+.page :global(.desktop-navigation a:hover),
+.page :global(.site-footer a:hover) {
+  color: #0057b8;
+}

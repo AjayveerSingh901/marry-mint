@@ -21,6 +21,9 @@ no separate backend service. The scaffold does not implement these later feature
   desktop design, using Server Components for content and Tailwind-backed styles.
 - Page-specific components and typed sample content in src/app/_components.
   The wedding dashboard, invitation, task, and RSVP previews use local sample data.
+- The 18 November 2026 homepage styling update matches the auth screens with ivory
+  surfaces, gold accents, blue actions, italic Newsreader headings, and DM Sans
+  body text. src/app/homepage.module.css scopes these visual treatments to Home.
 - Client Components for the mobile navigation and native Coming soon dialogs.
   Sign in links to /login. Start planning links to /signup. FAQ uses native details/summary.
 - The homepage resolves its current session on the server. Authenticated visitors
@@ -47,8 +50,8 @@ no separate backend service. The scaffold does not implement these later feature
   credential-free unit tests for connection reuse and recovery. The opt-in
   npm run db:check command verifies connectivity and database-user authentication.
 
-Account creation, login/logout, database sessions, and a protected wedding setup
-entry at /app are implemented. Password reset, wedding-domain CRUD, public wedding pages,
+Account creation, login/logout, database sessions, wedding creation/editing/archival,
+and the protected dashboard at /app are implemented. Password reset, planning modules, public wedding pages,
 RSVP, email, uploads, and deployment remain upcoming. No claim in the
 original design documents changes the source status described here.
 
@@ -269,10 +272,9 @@ connection, or transaction failures prevent account creation and produce safe er
 
 The signup form prevents repeated in-flight submissions and shows real loading/error
 states. It initially opened /account-created, superseded by /app in the login/logout
-increment. The legacy confirmation route redirects to /app. Wedding creation and
-invitation acceptance remain later increments.
-The account page establishes identity only; wedding services must still resolve
-current membership and tenant authorization when implemented.
+increment. The legacy confirmation route redirects to /app. Wedding creation is
+implemented below; invitation acceptance remains a later increment. Wedding
+services resolve current membership and tenant authorization for reads and writes.
 
 npm run auth:check is an opt-in write test requiring dedicated MONGODB_TEST_URI,
 MONGODB_TEST_DB_NAME=marry_mint_test, and SESSION_SECRET. It verifies registration,
@@ -317,6 +319,131 @@ use MONGODB_URI/MONGODB_DB_NAME. Default tests use mocks and local cryptography;
 the optional isolated database check commands remain separate and require an
 explicit request before use. No test-database operation is part of this increment.
 
+## Wedding creation and initial membership
+
+Implemented on 17 November 2026 from the owner's Create Your Wedding Stitch
+screen, adapted to the existing signup colors, typography, and shared Brand.
+The protected /app/wedding/new page uses a focused form with manual location
+entry, required names/date/time zone, and optional title/description. The date
+remains required under the PRD. Validation accepts any valid calendar date. Time zones
+default to Asia/Kolkata and accept valid IANA identifiers. Field limits are 120
+characters per name, 500 for location, 200 for title, and 2000 for description.
+
+POST /api/wedding applies the existing same-origin and bounded JSON guards.
+The service resolves the authenticated user and current membership. A transaction
+creates the wedding and its first ADMIN membership together. The unique userId
+membership index enforces one wedding per user under concurrent creation. Duplicate
+membership writes return ALREADY_HAS_WEDDING. Public slugs use names and calendar
+date, adding the wedding ObjectId on collision. Slugs remain stable after creation.
+
+API section 108 explicitly introduces a gallery-token exception to earlier
+hash-only storage. Wedding creation follows that scoped amendment with a random
+32-byte base64url token stored server-side using select:false. Explicit ordinary
+DTOs exclude it. Gallery sharing/uploads and website publication default to
+disabled. Their working routes remain future features. The initial website theme
+is CLASSIC.
+
+The workspace service resolves the current session and membership on each read.
+Wedding queries use the membership's weddingId and exclude deleted weddings.
+Users with a wedding see their saved details at /app and return there from
+the creation page. Login reports current membership through hasWedding.
+Invitation acceptance, member-management mutations, photo uploads, and password
+reset remain subsequent increments.
+
+### Simple wedding screens, editing, and deletion
+
+The owner requested a compact, image-free design on 17 November 2026. Wedding
+screens now use warm ivory, blue, and muted gold with modest headings and a single
+saved-details card. Signed-in users without a membership go directly from /app to
+/app/wedding/new. Existing members see their saved wedding. Join/invitation UI is
+deferred. Creation and editing show explicit day, month, and year inputs rather
+than the browser's locale-dependent date input. Values remain ISO calendar dates;
+the details card formats them in UTC without converting them to the wedding's time
+zone. The original time-zone selector was superseded by the manual wedding-time
+request below.
+
+/app/wedding/edit prefills current values. PATCH /api/wedding accepts nonempty
+partial changes to the existing wedding fields under the documented edit contract.
+The 18 November 2026 stale-edit fix requires expectedWeddingId from the opened
+edit page. The repository compares it to the current authorized membership before
+writing and returns WEDDING_CHANGED (409) on a mismatch. The ID is a precondition
+only. Queries still derive their tenant from membership, and the precondition is
+excluded from persisted fields. This prevents an old tab from applying a deleted
+wedding's details to its replacement. Edits without the precondition fail validation.
+ADMIN and MANAGER may edit their current wedding. The service rejects ownership,
+role, and sharing changes; the repository resolves the wedding from membership,
+excludes deleted weddings, and preserves the public slug and location metadata.
+
+The owner's requested Delete action adds a scoped DELETE /api/wedding contract.
+It requires the existing session, same-origin bounded JSON, confirmation="DELETE",
+and expectedWeddingId as a stale-screen precondition. The supplied ID never grants
+access: the repository derives the tenant from current membership and requires
+ADMIN. In one transaction it soft-deletes the wedding, disables sharing/publication,
+and hard-deletes its memberships, following database design sections 92�93. The
+last-admin rule applies to active weddings; access is removed as part of archiving
+the whole tenant. This frees users to create another wedding. No restore or
+physical-purge feature is introduced. A retry with no membership succeeds; a stale
+request with a replacement wedding fails rather than deleting the new wedding.
+The UI uses a confirmation dialog with initial focus on Keep wedding and prevents
+duplicate in-flight deletion.
+
+### Manual wedding time
+
+On 17 November 2026 the owner requested entering a wedding time directly and
+removing named time zones from the screens. Create and edit now offer an optional
+Wedding time field. The REST contracts and wedding model add weddingTime as a
+local HH:mm string. An empty string clears a saved time, and omission supports
+existing records and partial updates. Validation rejects invalid hours/minutes,
+seconds, and offsets. The details card displays the entered clock time in a
+12-hour format, or To be decided when blank. It uses no time-zone conversion.
+
+This is a scoped addition to the supplied wedding contracts. The existing
+required timeZone metadata is retained for compatibility with the documented
+future event timestamp rules. Creation uses the existing Asia/Kolkata default,
+and editing preserves the saved value. Time zones are absent from the current
+forms and details card. The manually entered weddingTime is a local display value
+and is not an instant for scheduling reminders. Event scheduling conventions must
+be reconciled when Events is implemented.
+
+Live wedding-flow verification remains pending after Atlas TLS/primary-discovery
+errors. Automated tests use mocks, so they do not prove live transaction rollback.
+Interactive responsive and dialog review also remains pending. The webpack
+production build is used for verification because the default Turbopack CSS worker
+has failed to start in this environment.
+
+## Wedding dashboard and workspace navigation
+
+Implemented from the owner's Stitch desktop dashboard
+projects/13100345171131312670/screens/f0bbe25f521b45bc89a93cff99f6b4ac
+and mobile reference e6833aec9b25488a8fb7b76066045d3f on 18 November 2026.
+The protected /app entry shows saved couple, date, optional clock time, location,
+wedding details, and countdown. Signup/login and successful wedding creation
+already return here. Accounts without a wedding continue to open creation.
+
+The shared WorkspaceShell and navigation live alongside their actual wedding
+domain in src/modules/weddings/components. Desktop navigation lists Dashboard,
+Events, Tasks, Guests, Invitations & RSVP, Wedding Team, Vendors, Expenses,
+Wedding Website, Gallery, Live Wedding, Notifications, and Settings. Mobile uses
+a native modal drawer with Escape, focus restoration, and close-on-navigation.
+Moving to the desktop breakpoint closes an open drawer. Current destinations
+have aria-current. The allowlisted /app/[section] route provides protected Coming
+soon pages for the twelve future features. Unknown sections return NOT_FOUND.
+Every page resolves its session and current wedding membership through the
+existing service. No new feature models, mutations, or aggregate API are introduced.
+
+The countdown compares calendar dates in the saved wedding time zone using UTC
+day arithmetic, including leap days and daylight-saving changes. It is calculated
+on each page render, with separate wording for today and past dates. The optional
+wedding time displays exactly as entered. Existing Edit and ADMIN-only confirmed
+Delete controls retain their services and stale-wedding preconditions.
+
+The owner's existing logo, manual-time preference, image-free wedding screens,
+and saved data supersede the exports' sample venues, timezone labels, Atelier
+branding, verification claims, sample ceremonies, and synchronization claims.
+The Upcoming celebrations area is an explicit empty state until Events is built.
+The implementation uses self-hosted fonts and inline interface icons rather than
+the export's remote icon font or Tailwind CDN script.
+
 ## Source documents and unresolved decisions
 
 PRD.md defines product requirements; SYSTEM_DESIGN.md defines architecture;
@@ -331,19 +458,31 @@ present in the initial scaffold. The public homepage now uses artwork fetched fr
 the owner's Stitch project. Carry useful requirements forward and reconcile them
 before each feature.
 
-| Issue                          | Required treatment                                                                                                                                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guest tokens                   | API sections 44/108 explicitly introduce stable stored sharing secrets; session/reset/member tokens remain hashed. Ordinary CRUD must not disclose guest tokens.                                          |
-| Gallery tokens                 | Database sections 19/20 still specify hash-only storage; API section 108 recommends a recoverable sharing secret. Resolve before creating the Wedding model.                                              |
-| Token hashing                  | Sessions now use owner-approved HMAC-SHA-256 with SESSION_SECRET. Resolve reset/member token details with those features.                                                                                 |
-| Photos                         | The lifecycle addendum explicitly introduces PENDING/READY/DELETED and replaces metadata hard deletion with a hidden tombstone. Reconcile the earlier schema/index/API examples when implementing photos. |
-| Task sorting                   | Task-specific notes say newest creation first; general sorting says dueDate ascending. Select and document the default with Tasks.                                                                        |
-| Cron                           | The API specifies POST while Vercel Cron invokes GET. Reconcile invocation and secret verification before email jobs.                                                                                     |
-| Import and analytics           | The PRD mentions imports and future metrics; import contracts are absent and technical docs exclude product analytics. Clarify release scope before adding either.                                        |
-| Existing infrastructure claims | Rate counters, body-size guards, UI assets, and provider smoke tests described as existing are absent. Introduce the required pieces with their features.                                                 |
+| Issue                          | Required treatment                                                                                                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest tokens                   | API sections 44/108 explicitly introduce stable stored sharing secrets; session/reset/member tokens remain hashed. Ordinary CRUD must not disclose guest tokens.                                                                      |
+| Gallery tokens                 | Resolved for wedding creation by the explicit exception in API section 108. Store a stable high-entropy token with select:false and exclude it from ordinary DTOs. Earlier hash-only gallery storage is superseded within this scope. |
+| Token hashing                  | Sessions now use owner-approved HMAC-SHA-256 with SESSION_SECRET. Resolve reset/member token details with those features.                                                                                                             |
+| Photos                         | The lifecycle addendum explicitly introduces PENDING/READY/DELETED and replaces metadata hard deletion with a hidden tombstone. Reconcile the earlier schema/index/API examples when implementing photos.                             |
+| Task sorting                   | Task-specific notes say newest creation first; general sorting says dueDate ascending. Select and document the default with Tasks.                                                                                                    |
+| Cron                           | The API specifies POST while Vercel Cron invokes GET. Reconcile invocation and secret verification before email jobs.                                                                                                                 |
+| Import and analytics           | The PRD mentions imports and future metrics; import contracts are absent and technical docs exclude product analytics. Clarify release scope before adding either.                                                                    |
+| Existing infrastructure claims | Rate counters, body-size guards, UI assets, and provider smoke tests described as existing are absent. Introduce the required pieces with their features.                                                                             |
 
 No speculative models, provider SDKs, databases, or fake success endpoints are
 added to resolve these decisions during the scaffold.
+
+## Atlas connection recovery
+
+On 17 November 2026, recurring sign-in failures returned HTTP 500 after the
+10-second MongoDB selection timeout. Direct read-only checks showed
+ReplicaSetNoPrimary and TLS alert errors with default address selection. Repeated
+IPv4 connections authenticated and passed ping. connectDatabase now sets family=4
+while retaining TLS verification, the existing application database, and the
+cached reconnecting client. This deployment choice requires IPv4 reachability.
+After restart, a synthetic invalid sign-in returned INVALID_CREDENTIALS (401),
+confirming database access through the normal authentication endpoint. Successful
+sign-in with the owner's credentials remains for manual confirmation.
 
 ## Configuration and tooling
 
