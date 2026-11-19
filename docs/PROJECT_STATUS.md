@@ -1,23 +1,25 @@
 # marry-mint project status
 
-Last updated on 18 November 2026.
+Last updated on 19 November 2026.
 
 ## Progress summary
 
-| Milestone                                | Status                              | Completed        | Reference    |
-| ---------------------------------------- | ----------------------------------- | ---------------- | ------------ |
-| Project scaffold                         | Complete                            | 15 November 2026 | `3780c77`    |
-| Public homepage UI                       | Complete                            | 16 November 2026 | `07cfd22`    |
-| Homepage auth-page colors and typography | Complete                            | 18 November 2026 | This update  |
-| Database connection preparation          | Complete                            | 16 November 2026 | Working tree |
-| Signup UI                                | Complete                            | 16 November 2026 | Working tree |
-| Sign-in UI                               | Complete                            | 17 November 2026 | Working tree |
-| Account creation and initial sessions    | Complete                            | 17 November 2026 | Working tree |
-| Login/logout and wedding setup entry     | Complete                            | 17 November 2026 | Working tree |
-| Wedding creation and ADMIN membership    | Complete; manual flow verified      | 17 November 2026 | This update  |
-| Simple wedding screens, edit/delete      | Complete; manual flow verified      | 17 November 2026 | This update  |
-| Wedding edit replacement protection      | Implemented; automated verification | 18 November 2026 | This update  |
-| Wedding dashboard and workspace sidebar  | Complete; owner manual test passed  | 18 November 2026 | This update  |
+| Milestone                                | Status                                  | Completed        | Reference      |
+| ---------------------------------------- | --------------------------------------- | ---------------- | -------------- |
+| Project scaffold                         | Complete                                | 15 November 2026 | `3780c77`      |
+| Public homepage UI                       | Complete                                | 16 November 2026 | `07cfd22`      |
+| Homepage auth-page colors and typography | Complete                                | 18 November 2026 | This update    |
+| Database connection preparation          | Complete                                | 16 November 2026 | Working tree   |
+| Signup UI                                | Complete                                | 16 November 2026 | Working tree   |
+| Sign-in UI                               | Complete                                | 17 November 2026 | Working tree   |
+| Account creation and initial sessions    | Complete                                | 17 November 2026 | Working tree   |
+| Login/logout and wedding setup entry     | Complete                                | 17 November 2026 | Working tree   |
+| Wedding creation and ADMIN membership    | Complete; manual flow verified          | 17 November 2026 | This update    |
+| Simple wedding screens, edit/delete      | Complete; manual flow verified          | 17 November 2026 | This update    |
+| Wedding edit replacement protection      | Implemented; automated verification     | 18 November 2026 | This update    |
+| Wedding dashboard and workspace sidebar  | Complete; owner manual test passed      | 18 November 2026 | This update    |
+| Wedding Events                           | Owner accepted; live review pending     | 19 November 2026 | This increment |
+| Wedding Tasks                            | Owner accepted; manual lifecycle passed | 19 November 2026 | This increment |
 
 The application runs locally with a responsive public homepage and illustrative
 wedding-planning content and a responsive signup UI at /signup. Start planning
@@ -34,7 +36,12 @@ a wedding open creation directly. Manual Chrome verification passed creation,
 editing, optional time clearing, persistence across refresh/login, and confirmed
 deletion. Broader authorization review remains pending.
 The wedding dashboard now includes saved wedding cards, a calendar countdown,
-and all thirteen sidebar destinations. Future sections show Coming soon pages.
+upcoming events, and all thirteen sidebar destinations. Events now supports
+creation, editing, and archival. Tasks supports creation, editing, completion,
+reopening, confirmed deletion, and upcoming dashboard deadlines. The other ten
+future sections show Coming soon pages.
+Manual Chrome task checks passed validation, creation, editing, completion,
+reopening, filters, dashboard updates, optional clearing, and confirmed deletion.
 Manual Chrome checks passed dashboard/section navigation, phone drawer behavior,
 and sampled signed-out access guards.
 The owner confirmed that manual testing passed on 18 November 2026 and approved
@@ -630,6 +637,154 @@ of every remaining edge case recorded in earlier milestones.
 **Remaining work** — Broader MANAGER/tenant-isolation, concurrent-write/rollback,
 and stale-tab live checks remain as recorded above. Future sidebar sections are
 Coming soon destinations. Events is the next planned feature increment.
+
+### 19 November 2026 — Wedding Events
+
+**Status** — Implemented. Authenticated live flow and visual review pending.
+
+Fetched the owner's four Events screens from Stitch and implemented date-grouped
+cards, empty state, separate add/edit pages, optional ceremony presets, manual
+day/month/year and clock times, optional end date/time, venue/address, description,
+and dress code. Presets preserve a custom event name. Optional details can be
+cleared. Overnight events are supported. Indian local time is converted to UTC
+storage and rendered in IST, following the owner's India-only event decision.
+
+Added the Events domain, persistence/index preparation, authorized list/single
+reads, create/update/archive REST endpoints, same-origin body guards, and strict
+input validation. Services derive tenant access from session/membership. Creation
+requires the opened wedding's precondition. Version checks prevent stale event
+edits and archives. Transactions recheck membership and the active parent wedding.
+Archival retains records, removes them from active lists, and is retry-safe.
+The dashboard now shows the next three upcoming active celebrations, with a real
+Add event action for an empty itinerary. Other future sidebar features stay deferred.
+
+**Verification** — Formatting, lint, type checking, and all 284 credential-free tests
+passed, including the final optional-clear feedback adjustment. Coverage includes
+IST/UTC midnight and leap dates, overnight/end ordering, merged partial edits,
+optional clearing, tenant scoping, removed memberships, parent archival, atomic
+version conflicts, repeated archive, same-origin/API errors, and page guards.
+The webpack production build passed. Live HTTP checks returned health 200,
+redirected signed-out /app/events and /app/events/new to /login, and returned 401
+for signed-out GET /api/events.
+
+**Remaining work** — Authenticated create/edit/archive persistence, live conflicts
+and rollback, and responsive browser/keyboard verification. Computer Use stopped
+its review because it could not confidently identify the current Chrome URL on
+Windows. No authenticated live event writes were verified in this increment.
+Cover uploads and the other planning features remain future work.
+
+### 19 November 2026 — Events visual styling
+
+Matched Events list, create/edit forms, and archive dialog to the sign-in palette
+and typography: warm borders, cream inputs, muted gold presets, blue actions,
+and italic serif headings. Layout, content, and event behavior are unchanged.
+**Verification** — Formatting, lint, type checking, all 284 tests, and the webpack
+production build passed. Owner visual review remains pending.
+
+The owner's follow-up screenshot identified the Events overview/empty state for
+closer sign-in styling. Its cards now use the sign-in blue-to-gold top accent,
+warm borders and soft shadow, with matching introduction and button typography.
+Saved-event cards share that treatment. Content, navigation, and behavior are retained.
+The follow-up also passed formatting, lint, type checking, all 284 tests, and the
+webpack production build. Visual acceptance remains pending.
+
+A subsequent Chrome inspection confirmed the styles were loading, but the white
+card treatment did not convey the sign-in editorial panel's warm palette. The
+Events overview now uses that panel's exact cream/gold gradient and border on
+empty-state and saved-event cards. This remains a styling-only adjustment.
+Formatting, lint, type checking, all 284 tests, and the webpack production build
+passed after the palette correction. Final visual acceptance remains pending.
+
+### 19 November 2026 — Wedding Tasks
+
+**Status** — Implemented. Owner manual review pending.
+
+Fetched all four Tasks designs from Stitch and implemented the protected Tasks
+list, separate add/edit screens, empty states, All/To do/Completed filters with
+counts, newest-first pagination, completion/reopening, and a confirmed permanent
+delete dialog. Kept the shared workspace navigation and approved cream/gold/blue
+palette. Excluded sample tasks, images, simulation controls, and autosave claims.
+
+Added required titles, optional notes, optional wedding event links, and optional
+date-only deadlines. Dates use the wedding timezone for midnight-to-UTC conversion
+and display; unchanged instants preserve precision. Archived event links can be
+retained or cleared. Dashboard Upcoming tasks displays the nearest three dated
+incomplete tasks, including overdue deadlines, with working list/create links.
+
+Added server-only Task persistence and REST APIs with session/membership scoping,
+strict inputs, same-origin body guards, stale-wedding creation preconditions,
+version checks, server-owned completion timestamps, and transaction checks for
+membership, active wedding, and new event links. Shared workspace authorization
+and dashboard orchestration keep both dashboard panels on the same tenant.
+
+**Verification** — Formatting, lint, type checking, all 338 tests, and the webpack
+production build passed, including the final browser-filter recovery adjustment.
+Tests cover date/timezone and leap-day rules, valid input boundaries, tenant and
+event scoping, removed memberships/archived weddings, stale versions, atomic
+conflicts, completion timestamps, optional clearing, pagination, route errors,
+pre-hydration disabled controls, and page authorization.
+Local HTTP checks returned health 200, redirected signed-out /app/tasks and
+/app/tasks/new to /login, and returned 401 for signed-out GET /api/tasks.
+
+**Remaining work** — Owner review of responsive visuals, keyboard/dialog behavior,
+and live create/edit/complete/reopen/delete persistence. Chrome was minimized and
+the owner chose to review later. No authenticated live task writes or isolated
+database checks were run. Live transaction rollback/concurrency remain unverified.
+Assignments, priorities, reminders, and additional statuses remain deferred.
+
+### 19 November 2026 — Manual Tasks lifecycle verification
+
+**Status** — Authenticated task lifecycle checks passed in Google Chrome on
+localhost:3000 against the configured application database.
+
+**Verification** — Blank and whitespace-only titles were rejected, as was
+31 February 2027. A synthetic general wedding task saved with notes and a
+29 February 2028 deadline, appeared in the list with correct filter counts, and
+appeared in dashboard Upcoming tasks. Edit prefill retained the date and notes.
+Updating title/notes and changing the deadline to 18 November 2026 persisted and
+displayed Overdue in both list and dashboard. Completing the task changed counts
+to zero To do and one Completed, recorded a completion date, and removed it from
+dashboard upcoming tasks. Reopening reversed those counts, emptied the Completed
+filter, and restored the overdue dashboard entry. Both filtered empty states worked.
+
+Clearing all date parts and notes persisted after reopening. During this check,
+navigation occurred while an earlier save was still in flight. Retrying from the
+older loaded form produced the expected stale-version warning with entries
+retained. Reopening confirmed the first save had committed its cleared values.
+This exercised stale-form handling, not a controlled concurrent transaction test.
+
+The deletion dialog opened on Keep task, Tab moved to Delete task, Escape closed
+it and restored trigger focus, and Keep task also cancelled. After explicit owner
+approval, confirmed permanent deletion returned to a zero-count empty list.
+The deleted edit URL returned 404. Chrome was left at /app/tasks. The synthetic
+task was removed and no application code was changed.
+
+**Limitations** — The current wedding had no active event options, so linking or
+clearing an event was not exercised. Pagination, MANAGER/tenant isolation,
+signed-out task guards, rollback, and controlled concurrent writes remain
+unverified manually. Forms, list, and dialog were reviewed around 780 pixels wide;
+the list was also viewed in an existing 393-pixel device preview at reduced scale,
+which does not establish complete phone visual acceptance. No isolated live
+database checks or independent database-record inspection were run.
+
+### 19 November 2026 — Owner acceptance of Events and Tasks
+
+**Status** — Owner accepted the current increment and explicitly authorized commit
+and push to dev after updating this project status.
+
+This increment includes Events list/create/edit/archive, the approved Events
+palette refinements, Tasks list/create/edit/complete/reopen/delete, and both
+upcoming dashboard panels. The manual Tasks lifecycle verification above remains
+the detailed record of browser checks performed.
+
+**Verification** — The latest implementation checks passed formatting, lint,
+type checking, all 338 tests, and the webpack production build. Signed-out local
+HTTP checks passed as recorded above. This acceptance adds no new automated or
+live database verification.
+
+**Remaining work** — Event lifecycle review, task event-link review, broader phone
+and keyboard acceptance, MANAGER/tenant isolation, and controlled concurrency and
+rollback checks remain limited to the coverage recorded in earlier milestones.
 
 ## Maintaining this file
 

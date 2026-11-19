@@ -23,7 +23,7 @@ export function WorkspaceShell({
   const weddingTitle =
     wedding.title || `${wedding.brideName} & ${wedding.groomName}`;
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-section={activeSection}>
       <a className="skip-link" href="#workspace-content">
         Skip to workspace content
       </a>

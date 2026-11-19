@@ -30,19 +30,26 @@ it("rejects unknown destinations without loading wedding data", async () => {
 
 it("requires a current session and wedding on direct section visits", async () => {
   vi.mocked(getWeddingWorkspace).mockResolvedValueOnce(null);
-  await expect(PlanningSectionPage(props("events"))).rejects.toThrow(
+  await expect(PlanningSectionPage(props("guests"))).rejects.toThrow(
     "redirect:/login",
   );
   vi.mocked(getWeddingWorkspace).mockResolvedValueOnce({
     user: { name: "Ananya" },
     wedding: null,
   } as never);
-  await expect(PlanningSectionPage(props("events"))).rejects.toThrow(
+  await expect(PlanningSectionPage(props("guests"))).rejects.toThrow(
     "redirect:/app/wedding/new",
   );
 });
 
-it.each(workspaceSections.filter((item) => item.slug !== "dashboard"))(
+it.each(
+  workspaceSections.filter(
+    (item) =>
+      item.slug !== "dashboard" &&
+      item.slug !== "events" &&
+      item.slug !== "tasks",
+  ),
+)(
   "opens the authorized $label destination with its active navigation",
   async ({ slug }) => {
     const wedding = { id: "current-wedding" };

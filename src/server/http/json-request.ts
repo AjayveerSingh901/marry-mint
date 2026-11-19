@@ -12,7 +12,10 @@ export function assertSameOrigin(request: Request) {
   }
 }
 
-export async function readSameOriginJson(request: Request) {
+export async function readSameOriginJson(
+  request: Request,
+  maxBytes = 16 * 1024,
+) {
   assertSameOrigin(request);
   if (
     request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
@@ -24,7 +27,6 @@ export async function readSameOriginJson(request: Request) {
       415,
     );
   }
-  const maxBytes = 16 * 1024;
   if (Number(request.headers.get("content-length")) > maxBytes)
     throw new AppError("VALIDATION_ERROR", "The request is too large.", 413);
   const reader = request.body?.getReader();

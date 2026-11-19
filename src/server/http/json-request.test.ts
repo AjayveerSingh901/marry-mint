@@ -67,4 +67,19 @@ describe("signup request boundary", () => {
       readSameOriginJson(request("x".repeat(16385), { "content-length": "1" })),
     ).rejects.toMatchObject({ status: 413 });
   });
+  it("supports a bounded event payload with long Unicode descriptions while retaining the default limit", async () => {
+    const body = JSON.stringify({
+      description: "अ".repeat(5000),
+      address: "अ".repeat(1000),
+    });
+    await expect(readSameOriginJson(request(body))).rejects.toMatchObject({
+      status: 413,
+    });
+    expect(await readSameOriginJson(request(body), 32 * 1024)).toEqual(
+      JSON.parse(body),
+    );
+    await expect(
+      readSameOriginJson(request("x".repeat(32 * 1024 + 1)), 32 * 1024),
+    ).rejects.toMatchObject({ status: 413 });
+  });
 });

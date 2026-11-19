@@ -15,6 +15,9 @@
   background: #faf7f2;
   border-right: 1px solid #eae1d3;
 }
+.page[data-section="tasks"] {
+  background: #faf7f2;
+}
 .sidebarBrand {
   padding-inline: 10px;
 }

@@ -3,13 +3,21 @@ import { getWeddingDaysRemaining } from "../countdown";
 import { DeleteWeddingButton } from "./delete-wedding-button";
 import { WorkspaceIcon } from "./workspace-icon";
 import styles from "./workspace.module.css";
+import type { EventDetails } from "@/modules/events/contracts";
+import { UpcomingEvents } from "@/modules/events/components/upcoming-events";
+import type { TaskDetails } from "@/modules/tasks/contracts";
+import { UpcomingTasks } from "@/modules/tasks/components/upcoming-tasks";
 
 export function WeddingOverview({
   wedding,
   userName,
+  upcomingEvents = [],
+  upcomingTasks = [],
 }: {
   wedding: WeddingDetails;
   userName?: string;
+  upcomingEvents?: EventDetails[];
+  upcomingTasks?: TaskDetails[];
 }) {
   const date = new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
@@ -151,19 +159,7 @@ export function WeddingOverview({
             <WorkspaceIcon name="celebration" />
             <h2 id="upcoming-title">Upcoming celebrations</h2>
           </div>
-          <div className={styles.emptyState}>
-            <span className={styles.emptyIcon}>
-              <WorkspaceIcon name="celebration" />
-            </span>
-            <h3>Your wedding itinerary will appear here.</h3>
-            <p>
-              Keep your celebrations together, from the first ceremony to the
-              last dance.
-            </p>
-            <span className={styles.comingSoon}>
-              Event planning is coming soon
-            </span>
-          </div>
+          <UpcomingEvents events={upcomingEvents} />
           <div className={styles.panelFooter}>
             <a href="/app/events">
               Go to Events section <WorkspaceIcon name="arrow" />
@@ -172,10 +168,14 @@ export function WeddingOverview({
         </section>
       </div>
       <nav className={styles.quickLinks} aria-label="Planning sections">
+        <a href="/app/tasks">
+          <WorkspaceIcon name="tasks" />
+          <span>Tasks</span>
+          <WorkspaceIcon name="arrow" />
+        </a>
         <a href="/app/events">
           <WorkspaceIcon name="events" />
           <span>Events</span>
-          <small>Coming soon</small>
           <WorkspaceIcon name="arrow" />
         </a>
         <a href="/app/guests">
@@ -185,6 +185,13 @@ export function WeddingOverview({
           <WorkspaceIcon name="arrow" />
         </a>
       </nav>
+      <section className={styles.panel} aria-labelledby="upcoming-tasks-title">
+        <div className={styles.panelHeading}>
+          <WorkspaceIcon name="tasks" />
+          <h2 id="upcoming-tasks-title">Upcoming tasks</h2>
+        </div>
+        <UpcomingTasks tasks={upcomingTasks} timeZone={wedding.timeZone} />
+      </section>
     </>
   );
 }

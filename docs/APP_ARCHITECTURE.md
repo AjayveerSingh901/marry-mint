@@ -51,7 +51,8 @@ no separate backend service. The scaffold does not implement these later feature
   npm run db:check command verifies connectivity and database-user authentication.
 
 Account creation, login/logout, database sessions, wedding creation/editing/archival,
-and the protected dashboard at /app are implemented. Password reset, planning modules, public wedding pages,
+and the protected dashboard at /app are implemented. Events and Tasks now have
+working persistence and dashboard integration. Password reset, other planning modules, public wedding pages,
 RSVP, email, uploads, and deployment remain upcoming. No claim in the
 original design documents changes the source status described here.
 
@@ -444,6 +445,116 @@ The Upcoming celebrations area is an explicit empty state until Events is built.
 The implementation uses self-hosted fonts and inline interface icons rather than
 the export's remote icon font or Tailwind CDN script.
 
+## Wedding Events
+
+Implemented on 19 November 2026 from the owner's Stitch Events screens
+82337cd56f38431bad6cc8efea361c3a (list), 4156e22090ab4ac6acb4f7221ea2ed34
+(add), 9f472b48576a46ca9f357b6611161190 (edit/archive), and
+f9fba31737414a7a8bc403dbebdf3cea (mobile), in project 13100345171131312670.
+The existing workspace shell, logo, sidebar, fonts, and session controls are reused.
+The Events palette and typography match sign-in: white cards with warm borders,
+cream inputs, muted gold preset chips, blue actions, italic Newsreader headings,
+and DM Sans body text. This styling adjustment preserves layout and behavior.
+Overview cards use the sign-in editorial panel's cream/gold gradient; forms retain
+the sign-in form card's white surface and cream inputs.
+The application shows saved events rather than the design's sample ceremonies,
+simulation controls, search controls, verification badges, or Atelier branding.
+
+The owner explicitly confirmed that all events take place in India. Forms use
+day/month/year and clock-time inputs, convert IST (+05:30) to UTC for persistence,
+and render events in Asia/Kolkata. This scopes the documented Wedding.timeZone
+rendering convention for this India-only increment. Existing wedding metadata is
+retained. A blank end date uses the start date when an end time is entered; an
+explicit next-day end supports overnight events. Both end fields blank clear the
+end timestamp. The end must strictly follow the start.
+
+src/modules/events owns contracts, local-time conversion, components, services,
+repositories, model, and storage initialization. Protected pages at /app/events,
+/app/events/new, and /app/events/[eventId]/edit use the same services as REST reads
+and writes. Unknown/cross-wedding IDs return NOT_FOUND. ADMIN and MANAGER have
+normal event access. Archived events are read-only and excluded from default lists
+and dashboard queries. Upcoming dashboard reads select the next three active
+events with startsAt at or after the request time. A single authorized workspace
+supplies both the dashboard heading and event query.
+
+REST exposes GET/POST /api/events and GET/PATCH/DELETE /api/events/:eventId.
+List filters support includeArchived, from, and to, with stable startsAt/_id order.
+DTOs include version and archivedAt. POST additionally requires expectedWeddingId
+as a stale-form precondition, never as a grant of tenant access. PATCH requires
+expectedVersion plus changed fields, validates the merged start/end pair, and
+atomically matches/increments __v. DELETE requires confirmation=ARCHIVE and
+expectedVersion, sets archivedAt, and returns success on a repeated archive.
+These preconditions are scoped additions to the supplied API contracts.
+
+Mutations recheck current membership inside a transaction and write the active
+parent wedding's __v before writing the event. This serializes against wedding
+archival and competing event mutations. Event updates/archive also compare their
+own version. A conflict returns CONFLICT (409) and asks the user to reload. Indexes
+support wedding/start ordering and wedding/archival queries. Original event records
+and references are retained on archive. No restore workflow is introduced.
+
+Text limits are 200 for event/venue names, 1000 for addresses, 5000 for descriptions,
+and 500 for dress codes. Event create/update JSON has a bounded 32 KiB allowance
+to support Unicode content at these limits. The shared JSON reader retains its
+16 KiB default for other callers. All mutations use the existing same-origin guard.
+Cover uploads remain deferred under the explicit API amendment. Other planning
+features remain future increments.
+
+## Wedding Tasks
+
+Implemented on 19 November 2026 from Stitch project 13100345171131312670:
+4e3ded3376884596ac488e8c9cb531a6 (list), fde186078a8a4bce8ce24fac25268cb5
+(add/edit), ec460292d79b4df3ac01e6416a51cece (dashboard), and
+17a4e83ead414bef826b176a24c9f0de (mobile). Use the existing workspace navigation,
+logo, and session controls. Tasks has a warm cream background, white task rows,
+gold event chips, blue controls, and modest italic Newsreader headings. Simulation
+controls, stock photos, Atelier branding, sample tasks, progress percentages, and
+autosave/realtime claims from the export are omitted.
+
+The owner explicitly scoped this increment to TODO and COMPLETED, a required
+title (trimmed, maximum 200), optional notes (description, maximum 2000), optional
+event, optional date-only deadline, and confirmed hard deletion. This narrows the
+source documents' broader task requirements for this increment. Assignments,
+priorities, IN_PROGRESS, My Tasks, reminders, and recurring tasks remain deferred;
+their fields and filters are rejected rather than simulated. The owner resolved
+the sorting conflict in favor of newest created first, with descending ID as a
+stable tie-breaker. Status filters combine with page/limit, preserving the filter
+in pagination links; default page size is 20, maximum 100, maximum page 100000.
+
+src/modules/tasks owns contracts, date helpers, components, services, repository,
+model, and lazy collection/index setup. src/app owns protected list/new/edit pages
+and thin REST handlers. Browser mutations use REST. Both Server Component reads
+and handlers authorize through getPlanningWorkspace in the wedding module, shared
+with Events. Dashboard orchestration moved to the wedding module and resolves one
+authorized workspace for both event and task panels.
+
+REST exposes GET/POST /api/tasks and GET/PATCH/DELETE /api/tasks/:taskId. List
+responses include data, pagination, and status counts without workspace/session
+context. Single-record DTOs contain a scoped nullable event summary and no tenant
+metadata. Creation requires expectedWeddingId only as a stale-form precondition;
+membership determines ownership. Edits require expectedVersion and at least one
+supported change. Deletion requires expectedVersion and confirmation=DELETE.
+These scoped API additions match the Events precondition approach. Mutation bodies
+use the existing same-origin guard and 16 KiB bound.
+
+Transactions recheck membership and write the active wedding's version before
+task writes, sharing serialization with event/wedding archival. New event links
+must belong to the wedding and be active, verified inside the transaction.
+Existing archived/unavailable links can be retained or cleared; the form labels
+them explicitly. Task updates/deletes compare and increment/check the task version
+to reject stale forms and concurrent writes. Completion timestamps are server-owned:
+set on transition into COMPLETED, retained during metadata edits or repeated
+completion, and cleared on reopening. Tasks are leaf records and are hard deleted.
+
+Date-only inputs convert midnight in Wedding.timeZone to UTC, following the task
+API convention (including DST where applicable); no timezone control is shown.
+Unchanged deadlines retain their exact API instant. Overdue means an incomplete
+task whose wedding-local deadline date is before today, not midnight earlier today.
+The dashboard selects the three earliest dated TODO tasks, including overdue work;
+undated tasks remain visible in the Tasks list. Default tests remain credential-free.
+Live persistence, rollback, concurrency, and responsive/keyboard review require
+separate verification; implementation does not imply those checks passed.
+
 ## Source documents and unresolved decisions
 
 PRD.md defines product requirements; SYSTEM_DESIGN.md defines architecture;
@@ -464,7 +575,7 @@ before each feature.
 | Gallery tokens                 | Resolved for wedding creation by the explicit exception in API section 108. Store a stable high-entropy token with select:false and exclude it from ordinary DTOs. Earlier hash-only gallery storage is superseded within this scope. |
 | Token hashing                  | Sessions now use owner-approved HMAC-SHA-256 with SESSION_SECRET. Resolve reset/member token details with those features.                                                                                                             |
 | Photos                         | The lifecycle addendum explicitly introduces PENDING/READY/DELETED and replaces metadata hard deletion with a hidden tombstone. Reconcile the earlier schema/index/API examples when implementing photos.                             |
-| Task sorting                   | Task-specific notes say newest creation first; general sorting says dueDate ascending. Select and document the default with Tasks.                                                                                                    |
+| Task sorting                   | Resolved by the owner on 19 November 2026: main list uses newest creation first, with ID tie-breaker. Dashboard deadlines use dueDate ascending.                                                                                      |
 | Cron                           | The API specifies POST while Vercel Cron invokes GET. Reconcile invocation and secret verification before email jobs.                                                                                                                 |
 | Import and analytics           | The PRD mentions imports and future metrics; import contracts are absent and technical docs exclude product analytics. Clarify release scope before adding either.                                                                    |
 | Existing infrastructure claims | Rate counters, body-size guards, UI assets, and provider smoke tests described as existing are absent. Introduce the required pieces with their features.                                                                             |

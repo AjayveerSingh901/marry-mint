@@ -18,7 +18,11 @@ export default async function PlanningSectionPage({
 }) {
   const { section } = await params;
   const destination = workspaceSections.find(
-    (item) => item.slug === section && item.slug !== "dashboard",
+    (item) =>
+      item.slug === section &&
+      item.slug !== "dashboard" &&
+      item.slug !== "events" &&
+      item.slug !== "tasks",
   );
   if (!destination) notFound();
   const workspace = await getWeddingWorkspace(

@@ -8,7 +8,11 @@ login/logout, and the protected wedding setup entry are complete.
 Wedding creation, ADMIN memberships, compact saved details, editing, and confirmed
 ADMIN-only wedding archival/deletion are implemented. Accounts without a wedding
 open creation directly.
-The protected wedding dashboard and full sidebar are implemented. Future sidebar
+The protected wedding dashboard and full sidebar are implemented. Events now has
+working list/create/edit/archive flows and feeds upcoming dashboard celebrations.
+Tasks now supports list/create/edit, completion/reopening, confirmed deletion,
+optional event links and date-only deadlines, and upcoming dashboard tasks.
+Event times use Indian Standard Time, with UTC persistence. Other future sidebar
 sections open authorized Coming soon pages; their features remain upcoming.
 Manual wedding-flow and dashboard/navigation review have passed, including owner
 acceptance. Broader authorization, concurrency, and rollback review remain pending.

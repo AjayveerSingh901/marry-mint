@@ -7,7 +7,11 @@ This repository is a fresh build with a public homepage, matching signup/sign-in
 screens, working registration, login/logout, and database-backed sessions. Both
 signup and login open /app. Users can create a wedding at /app/wedding/new and
 return to a wedding dashboard with saved details, countdown, editing, and confirmed
-admin deletion. The sidebar opens protected Coming soon pages for future features.
+admin deletion. Events supports date-grouped cards, creation, editing, confirmed
+archival, and upcoming dashboard celebrations. Event clock times use IST. Tasks
+supports optional event links and due dates, editing, completion/reopening,
+confirmed deletion, and upcoming dashboard deadlines. Other
+sidebar sections open protected Coming soon pages for future features.
 Accounts without a wedding open creation directly. Wedding creation and its initial ADMIN membership
 share a database transaction. Manual wedding-flow and dashboard review have passed.
 Password reset and wedding invitations follow in separate increments.
