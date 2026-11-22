@@ -54,5 +54,6 @@ export const weddingDeleteSchema = z.strictObject({
 export type WeddingDetails = WeddingInput & {
   id: string;
   role: string;
+  isCreator: boolean;
   website: { slug: string };
 };

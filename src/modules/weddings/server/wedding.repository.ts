@@ -21,7 +21,7 @@ export async function findWeddingForUser(
     deletedAt: null,
   })
     .select(
-      "_id brideName groomName title description weddingDate weddingTime timeZone location website.slug",
+      "_id brideName groomName title description weddingDate weddingTime timeZone location website.slug createdByUserId",
     )
     .lean();
   if (!wedding) throw new AppError("NOT_FOUND", "Wedding not found.", 404);
@@ -37,6 +37,7 @@ export async function findWeddingForUser(
     location: { formattedAddress: wedding.location?.formattedAddress ?? "" },
     website: { slug: wedding.website?.slug ?? "" },
     role: membership.role,
+    isCreator: String(wedding.createdByUserId) === userId,
   };
 }
 
@@ -44,34 +45,41 @@ export async function updateWeddingForUser(
   userId: string,
   input: WeddingUpdateInput,
 ) {
-  await ensureWeddingStorage();
-  const membership = await WeddingMembership.findOne({
-    userId,
-    role: { $in: ["ADMIN", "MANAGER"] },
-  }).lean();
-  if (!membership) throw new AppError("NOT_FOUND", "Wedding not found.", 404);
-  const { expectedWeddingId, location, ...details } = input;
-  if (String(membership.weddingId) !== expectedWeddingId)
-    throw new AppError(
-      "WEDDING_CHANGED",
-      "Your wedding has changed. Reopen the edit page before saving.",
-      409,
-    );
-  const changes = {
-    ...details,
-    ...(location
-      ? { "location.formattedAddress": location.formattedAddress }
-      : {}),
-  };
-  const wedding = await Wedding.findOneAndUpdate(
-    { _id: membership.weddingId, deletedAt: null },
-    { $set: changes },
-    { returnDocument: "after", runValidators: true },
-  )
-    .select("_id")
-    .lean();
-  if (!wedding) throw new AppError("NOT_FOUND", "Wedding not found.", 404);
-  return { id: String(wedding._id) };
+  const mongoose = await ensureWeddingStorage();
+  return mongoose.connection.transaction(async (session) => {
+    const membership = await WeddingMembership.findOne({ userId }, null, {
+      session,
+    }).lean();
+    if (!membership) throw new AppError("NOT_FOUND", "Wedding not found.", 404);
+    if (membership.role !== "ADMIN")
+      throw new AppError(
+        "FORBIDDEN",
+        "Only an Admin can edit the wedding.",
+        403,
+      );
+    const { expectedWeddingId, location, ...details } = input;
+    if (String(membership.weddingId) !== expectedWeddingId)
+      throw new AppError(
+        "WEDDING_CHANGED",
+        "Your wedding has changed. Reopen the edit page before saving.",
+        409,
+      );
+    const changes = {
+      ...details,
+      ...(location
+        ? { "location.formattedAddress": location.formattedAddress }
+        : {}),
+    };
+    const wedding = await Wedding.findOneAndUpdate(
+      { _id: membership.weddingId, deletedAt: null },
+      { $set: changes },
+      { session, returnDocument: "after", runValidators: true },
+    )
+      .select("_id")
+      .lean();
+    if (!wedding) throw new AppError("NOT_FOUND", "Wedding not found.", 404);
+    return { id: String(wedding._id) };
+  });
 }
 
 export async function deleteWeddingForUser(
@@ -93,11 +101,23 @@ export async function deleteWeddingForUser(
     if (membership.role !== "ADMIN")
       throw new AppError(
         "FORBIDDEN",
-        "Only an admin can delete the wedding.",
+        "Only the Admin who created the wedding can delete it.",
+        403,
+      );
+    const activeWedding = { _id: membership.weddingId, deletedAt: null };
+    const current = await Wedding.findOne(activeWedding)
+      .session(session)
+      .select("createdByUserId")
+      .lean();
+    if (!current) throw new AppError("NOT_FOUND", "Wedding not found.", 404);
+    if (String(current.createdByUserId) !== userId)
+      throw new AppError(
+        "FORBIDDEN",
+        "Only the Admin who created the wedding can delete it.",
         403,
       );
     const wedding = await Wedding.findOneAndUpdate(
-      { _id: membership.weddingId, deletedAt: null },
+      { ...activeWedding, createdByUserId: userId },
       {
         $set: {
           deletedAt: new Date(),

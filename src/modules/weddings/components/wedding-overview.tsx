@@ -7,17 +7,21 @@ import type { EventDetails } from "@/modules/events/contracts";
 import { UpcomingEvents } from "@/modules/events/components/upcoming-events";
 import type { TaskDetails } from "@/modules/tasks/contracts";
 import { UpcomingTasks } from "@/modules/tasks/components/upcoming-tasks";
+import { GuestTotals } from "@/modules/guests/components/guest-summary";
+import type { GuestSummary } from "@/modules/guests/contracts";
 
 export function WeddingOverview({
   wedding,
   userName,
   upcomingEvents = [],
   upcomingTasks = [],
+  guestSummary = { groups: 0, capacity: 0, confirmed: 0 },
 }: {
   wedding: WeddingDetails;
   userName?: string;
   upcomingEvents?: EventDetails[];
   upcomingTasks?: TaskDetails[];
+  guestSummary?: GuestSummary;
 }) {
   const date = new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
@@ -145,14 +149,16 @@ export function WeddingOverview({
               </div>
             )}
           </dl>
-          <div className={styles.detailActions}>
-            <a className="button button-primary" href="/app/wedding/edit">
-              Edit wedding
-            </a>
-            {wedding.role === "ADMIN" && (
-              <DeleteWeddingButton weddingId={wedding.id} />
-            )}
-          </div>
+          {wedding.role === "ADMIN" && (
+            <div className={styles.detailActions}>
+              <a className="button button-primary" href="/app/wedding/edit">
+                Edit wedding
+              </a>
+              {wedding.isCreator && (
+                <DeleteWeddingButton weddingId={wedding.id} />
+              )}
+            </div>
+          )}
         </section>
         <section className={styles.panel} aria-labelledby="upcoming-title">
           <div className={styles.panelHeading}>
@@ -181,7 +187,6 @@ export function WeddingOverview({
         <a href="/app/guests">
           <WorkspaceIcon name="guests" />
           <span>Guests</span>
-          <small>Coming soon</small>
           <WorkspaceIcon name="arrow" />
         </a>
       </nav>
@@ -191,6 +196,23 @@ export function WeddingOverview({
           <h2 id="upcoming-tasks-title">Upcoming tasks</h2>
         </div>
         <UpcomingTasks tasks={upcomingTasks} timeZone={wedding.timeZone} />
+      </section>
+      <section className={styles.panel} aria-labelledby="guest-summary-title">
+        <div className={styles.panelHeading}>
+          <WorkspaceIcon name="guests" />
+          <h2 id="guest-summary-title">Guests</h2>
+        </div>
+        <GuestTotals {...guestSummary} />
+        <p>
+          Confirmed guests: {guestSummary.confirmed.toLocaleString("en-IN")}
+        </p>
+        <div className={styles.panelFooter}>
+          <a href="/app/guests">
+            View guest list <WorkspaceIcon name="arrow" />
+          </a>
+          <a href="/app/guests/new">Add guest</a>
+          <a href="/app/invitations-rsvp">Invitations &amp; RSVP</a>
+        </div>
       </section>
     </>
   );

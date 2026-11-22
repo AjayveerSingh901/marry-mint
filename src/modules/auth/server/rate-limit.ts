@@ -8,6 +8,7 @@ async function consume(
   limit: number,
   windowMs: number,
   now: Date,
+  message = "Too many authentication attempts. Please try again later.",
 ) {
   const bucket = Math.floor(now.getTime() / windowMs);
   const id = `${key}:${bucket}`;
@@ -37,11 +38,7 @@ async function consume(
     ).lean();
   }
   if (!counter || counter.count > limit)
-    throw new AppError(
-      "RATE_LIMITED",
-      "Too many authentication attempts. Please try again later.",
-      429,
-    );
+    throw new AppError("RATE_LIMITED", message, 429);
 }
 
 export async function limitSignup(emailNormalized: string, now = new Date()) {
@@ -62,4 +59,16 @@ export async function limitLogin(emailNormalized: string, now = new Date()) {
     now,
   );
   await consume("login-global", 60, 60_000, now);
+}
+
+export async function limitGuestRsvp(token: string, now = new Date()) {
+  const message = "Too many RSVP attempts. Please try again later.";
+  await consume(
+    `rsvp-invitation-${hashAuthValue("rsvp-invitation", token)}`,
+    20,
+    15 * 60_000,
+    now,
+    message,
+  );
+  await consume("rsvp-global", 300, 60_000, now, message);
 }

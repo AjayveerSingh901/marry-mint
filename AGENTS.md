@@ -5,18 +5,24 @@
 This is a fresh build. The scaffold, public homepage UI, database connection
 preparation, signup/sign-in UI, account creation with initial sessions, working
 login/logout, and the protected wedding setup entry are complete.
-Wedding creation, ADMIN memberships, compact saved details, editing, and confirmed
-ADMIN-only wedding archival/deletion are implemented. Accounts without a wedding
+Wedding creation, ADMIN memberships, compact saved details, Admin-only editing,
+and confirmed archival by the creator Admin are implemented. Accounts without a wedding
 open creation directly.
 The protected wedding dashboard and full sidebar are implemented. Events now has
 working list/create/edit/archive flows and feeds upcoming dashboard celebrations.
 Tasks now supports list/create/edit, completion/reopening, confirmed deletion,
 optional event links and date-only deadlines, and upcoming dashboard tasks.
+Guest Management supports search, filters, creation, editing, event selection,
+confirmed deletion, and dashboard group and capacity totals. Invitations & RSVP
+supports private links, invited-event previews, and one response per guest group.
 Event times use Indian Standard Time, with UTC persistence. Other future sidebar
 sections open authorized Coming soon pages; their features remain upcoming.
 Manual wedding-flow and dashboard/navigation review have passed, including owner
 acceptance. Broader authorization, concurrency, and rollback review remain pending.
-Password reset and wedding invitations are upcoming.
+Wedding Team supports member viewing, Admin-only role changes, removal, sending
+and revocation, and invitation acceptance with the matching account. The wedding
+creator's membership is protected. Live Resend and authenticated
+join verification remain pending. Password reset and automated guest delivery are upcoming.
 Read docs/PROJECT_STATUS.md for completed milestones and current progress.
 Implementation claims in the supplied design documents do not establish that
 features exist in this checkout. Inspect source and tests before reporting status.

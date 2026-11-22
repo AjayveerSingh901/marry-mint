@@ -22,7 +22,10 @@ export default async function PlanningSectionPage({
       item.slug === section &&
       item.slug !== "dashboard" &&
       item.slug !== "events" &&
-      item.slug !== "tasks",
+      item.slug !== "tasks" &&
+      item.slug !== "guests" &&
+      item.slug !== "wedding-team" &&
+      item.slug !== "invitations-rsvp",
   );
   if (!destination) notFound();
   const workspace = await getWeddingWorkspace(

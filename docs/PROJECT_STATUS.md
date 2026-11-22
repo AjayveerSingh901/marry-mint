@@ -1,6 +1,6 @@
 # marry-mint project status
 
-Last updated on 19 November 2026.
+Last updated on 22 November 2026.
 
 ## Progress summary
 
@@ -20,6 +20,10 @@ Last updated on 19 November 2026.
 | Wedding dashboard and workspace sidebar  | Complete; owner manual test passed      | 18 November 2026 | This update    |
 | Wedding Events                           | Owner accepted; live review pending     | 19 November 2026 | This increment |
 | Wedding Tasks                            | Owner accepted; manual lifecycle passed | 19 November 2026 | This increment |
+| Guest Management                         | Implemented; manual review pending      | 20 November 2026 | This increment |
+| Wedding Team invitations                 | Implemented; live review pending        | 20 November 2026 | This increment |
+| Wedding Team member management           | Implemented; manual review pending      | 20 November 2026 | This increment |
+| Guest Invitations & RSVP                 | Owner accepted; manual RSVP flow passed | 22 November 2026 | This increment |
 
 The application runs locally with a responsive public homepage and illustrative
 wedding-planning content and a responsive signup UI at /signup. Start planning
@@ -38,15 +42,19 @@ deletion. Broader authorization review remains pending.
 The wedding dashboard now includes saved wedding cards, a calendar countdown,
 upcoming events, and all thirteen sidebar destinations. Events now supports
 creation, editing, and archival. Tasks supports creation, editing, completion,
-reopening, confirmed deletion, and upcoming dashboard deadlines. The other ten
-future sections show Coming soon pages.
+reopening, confirmed deletion, and upcoming dashboard deadlines. Guest
+Management adds guest groups, event selection, and dashboard capacity totals.
+Wedding Team adds a roster, invitation sending, acceptance, and revocation, plus
+Admin-only role changes and membership removal.
+Invitations & RSVP adds private guest links, whole-invitation replies, and
+attendance totals. The other seven future sections show Coming soon pages.
 Manual Chrome task checks passed validation, creation, editing, completion,
 reopening, filters, dashboard updates, optional clearing, and confirmed deletion.
 Manual Chrome checks passed dashboard/section navigation, phone drawer behavior,
 and sampled signed-out access guards.
 The owner confirmed that manual testing passed on 18 November 2026 and approved
 committing and pushing this increment to dev.
-Password reset and invitation acceptance are upcoming.
+Password reset, automated guest invitation delivery, and reminders are upcoming.
 
 The [application architecture](APP_ARCHITECTURE.md) records technical decisions,
 implementation boundaries, unresolved design questions, and the proposed roadmap.
@@ -785,6 +793,140 @@ live database verification.
 **Remaining work** — Event lifecycle review, task event-link review, broader phone
 and keyboard acceptance, MANAGER/tenant isolation, and controlled concurrency and
 rollback checks remain limited to the coverage recorded in earlier milestones.
+
+### 20 November 2026 — Guest Management
+
+**Status** — Implemented. Manual review pending.
+
+Adapted the four owner-created Stitch designs into a responsive guest list,
+add/edit forms, a confirmed deletion flow, and a dashboard summary. Guest groups
+support search by name, email, or phone, event and read-only RSVP filters,
+pagination, optional contact details and planner notes, a maximum party size,
+and selection of wedding events. The dashboard totals guest groups and party
+limits from saved data.
+
+Guest REST and page reads resolve scope from wedding membership. Mutations check
+active events, reject stale versions, and preserve recorded attendance. Each
+group stores a stable invitation secret excluded from ordinary guest responses.
+
+**Verification** — Formatting, lint, type checking, all 343 tests, and the
+webpack production build passed. Local signed-out guest pages redirected to
+login and the guest API returned 401.
+
+**Remaining work** — Authenticated browser and database flow review, including
+mobile layout, event links, and live concurrency. Public invitation sharing,
+RSVP submission, delivery, and reminders remain future increments.
+
+### 20 November 2026 — Wedding Team invitations
+
+**Status** — Implemented. Live delivery and authenticated acceptance review
+pending.
+
+Adapted the four Stitch designs into the team roster, paginated pending
+invitations, invite form, revoke confirmation, and recipient page. Admins can
+invite as Manager or Admin and revoke pending invites. Managers can view the
+roster. Invitees sign in or register, return to the invite, and join with the
+matching email. The recipient flow covers expired, canceled, used, wrong-account,
+and existing-membership cases.
+
+Added server-side Resend delivery, hashed tokens with a seven-day expiry,
+duplicate pending-invite protection, and transactional membership acceptance.
+
+**Verification** — Formatting, lint, type checking, all 358 tests, and the
+webpack production build passed. Local HTTP checks verified sign-in redirects
+for the team pages, 401 responses for signed-out member APIs, and the invalid
+invitation page and API, including private cache and no-referrer headers.
+
+**Remaining work** — Configure an accessible app origin and a verified Resend
+sender and API key, then verify real delivery and signed-in browser flows.
+Manager/Admin permissions and transaction races require live review.
+Role changes and member removal are deferred.
+
+### 20 November 2026 — Wedding edit and deletion permissions
+
+**Status** — Implemented. Admins can edit wedding details. Only the Admin who
+created the wedding can archive it. Managers can see wedding details and continue
+using their existing planning features. The dashboard, direct edit page, and
+wedding API enforce these permissions.
+
+**Verification** — All 360 tests and the webpack production build passed.
+Coverage includes Manager edit denial, deletion denial for an Admin who did not
+create the wedding, direct edit-page access, dashboard actions, and the existing
+stale-wedding guards.
+
+**Remaining work** — Authenticated browser review with each role. Changing an
+existing member's role is a separate feature.
+
+### 20 November 2026 — Wedding Team member management
+
+**Status** — Implemented. Admins can change current members between Manager and
+Admin or confirm membership removal. Pending invitations use Revoke. The wedding
+creator is protected and the wedding must retain at least one Admin.
+
+**Verification** — All 365 tests and the webpack production build passed. Local
+HTTP checks denied signed-out and cross-origin membership changes.
+
+**Remaining work** — Authenticated browser review and live concurrency checks.
+
+### 22 November 2026 — Guest Invitations & RSVP
+
+**Status** — Implemented. Authenticated planner and live guest RSVP review pending.
+
+Fetched the four Stitch planner and public invitation designs. Added RSVP summary
+cards, a searchable and filterable guest list, preview and copy actions, and a
+public itinerary that shows only the chosen active events. One response applies
+to the whole group invitation and can be changed through the same link.
+Confirmed attendance and planned capacity are tracked separately.
+
+**Verification** — Formatting, lint, type checking, all 374 tests, and the
+webpack production build passed. Production smoke checks verified planner
+sign-in, private API authorization, unavailable links, public cache and
+referrer headers, and cross-origin RSVP rejection.
+
+**Remaining work** — Live browser and database review. Automated guest delivery,
+reminders, deadlines, and per-event RSVPs remain later increments.
+
+### 22 November 2026 — Manual invitation and RSVP verification
+
+**Status** — The planner preview and signed-out RSVP flow passed in Chrome on
+localhost:3000 against the configured application database.
+
+**Verification** — Created a synthetic guest group with capacity four and
+assigned one of three active events. The organizer showed one pending group
+and planned capacity four. Copy Link reported success, and the copied link
+opened in an incognito window without signing in. The planner preview and the
+guest page both showed only the assigned event, with times in IST.
+
+The form rejected a missing response and a headcount of five. Attendance for
+three saved and survived refresh. The organizer and wedding dashboard both
+showed three confirmed guests while planned capacity stayed at four. Changing
+the same response to declined showed one declined group and zero confirmed
+guests in the organizer, and zero confirmed on the dashboard. Combined name
+search and declined status filtering returned the test group. A malformed
+invitation link displayed the unavailable page.
+
+**Remaining work** — Responsive phone review, live concurrency, and link
+invalidation after event archival or guest deletion were not exercised. The
+synthetic QA RSVP Family group remains saved with a declined response.
+
+### 22 November 2026 — Invitation refresh fix and owner acceptance
+
+**Status** — The owner accepted the current increment and authorized committing
+and pushing it to dev. This includes Guest Management, Wedding Team invitations
+and member management, wedding permission changes, and Guest Invitations & RSVP.
+
+The guest invitation now refreshes wedding details and event cards when the tab
+regains focus or an RSVP conflicts with an edit. It preserves the RSVP draft and
+pauses submission while fetching the updated details.
+
+**Verification** — Formatting, lint, type checking, all 374 tests, and the webpack
+production build passed after the refresh fix. The earlier Chrome review verified
+the core RSVP flow. The refresh fix still needs a live browser check with an
+event changed in another tab.
+
+**Remaining work** — Live Resend delivery to a recipient through a verified sender,
+authenticated member role and removal checks, and the browser and concurrency
+checks listed in the earlier milestones.
 
 ## Maintaining this file
 

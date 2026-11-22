@@ -24,6 +24,7 @@ export default async function WorkspacePage() {
         userName={workspace.user.name}
         upcomingEvents={workspace.upcomingEvents}
         upcomingTasks={workspace.upcomingTasks}
+        guestSummary={workspace.guestSummary}
       />
     </WorkspaceShell>
   );

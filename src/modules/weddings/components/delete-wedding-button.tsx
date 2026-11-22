@@ -34,7 +34,9 @@ export function DeleteWeddingButton({ weddingId }: { weddingId: string }) {
       setMessage(
         response.status === 401
           ? "Your session has expired. Sign in again before deleting."
-          : "We couldn’t delete your wedding. Refresh the page and try again.",
+          : response.status === 403
+            ? "Only the Admin who created the wedding can delete it."
+            : "We couldn’t delete your wedding. Refresh the page and try again.",
       );
     } catch {
       setMessage("Check your connection and try again.");

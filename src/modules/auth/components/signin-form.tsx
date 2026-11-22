@@ -4,11 +4,13 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ComingSoonButton } from "@/components/coming-soon-button";
 import { signinSchema, authErrorSchema } from "../contracts";
+import { authSuccessPath, useInviteAuthLink } from "./invite-continuation";
 import styles from "./signup.module.css";
 
 type FieldErrors = { email?: string; password?: string };
 
 export function SigninForm() {
+  const signupHref = useInviteAuthLink("/signup");
   const submissionPending = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -77,7 +79,7 @@ export function SigninForm() {
       form.reset();
       setPasswordVisible(false);
       navigating = true;
-      window.location.replace("/app");
+      window.location.replace(authSuccessPath());
     } catch {
       setMessage(
         "We couldn’t reach the server. Check your connection and try again.",
@@ -194,7 +196,7 @@ export function SigninForm() {
           </button>
           <div className={styles.signinPrompt}>
             New to Marry Mint?{" "}
-            <Link href="/signup" className={styles.signinButton}>
+            <Link href={signupHref} className={styles.signinButton}>
               Create an account
             </Link>
           </div>

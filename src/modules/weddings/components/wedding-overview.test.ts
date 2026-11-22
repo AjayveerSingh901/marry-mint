@@ -12,6 +12,7 @@ const wedding = {
   location: { formattedAddress: "Los Angeles" },
   website: { slug: "our-wedding" },
   role: "ADMIN",
+  isCreator: true,
 };
 
 it("displays the stored calendar date without shifting to the previous day in western time zones", () => {
@@ -21,7 +22,7 @@ it("displays the stored calendar date without shifting to the previous day in we
   expect(html).toContain('<time dateTime="2027-02-14">14 February 2027</time>');
 });
 
-it("offers deletion only to admins while managers retain editing", () => {
+it("offers edit to Admins and delete only to the creator Admin", () => {
   const admin = renderToStaticMarkup(
     createElement(WeddingOverview, { wedding }),
   );
@@ -30,9 +31,17 @@ it("offers deletion only to admins while managers retain editing", () => {
       wedding: { ...wedding, role: "MANAGER" },
     }),
   );
+  const invitedAdmin = renderToStaticMarkup(
+    createElement(WeddingOverview, {
+      wedding: { ...wedding, isCreator: false },
+    }),
+  );
   expect(admin).toContain("Delete wedding");
+  expect(admin).toContain('href="/app/wedding/edit"');
+  expect(invitedAdmin).toContain('href="/app/wedding/edit"');
+  expect(invitedAdmin).not.toContain("Delete wedding");
   expect(manager).not.toContain("Delete wedding");
-  expect(manager).toContain('href="/app/wedding/edit"');
+  expect(manager).not.toContain('href="/app/wedding/edit"');
 });
 
 it("shows a manually entered time without shifting it to another zone", () => {

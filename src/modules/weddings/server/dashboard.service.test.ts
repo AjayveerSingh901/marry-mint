@@ -2,6 +2,14 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { getWeddingWorkspace } from "./wedding.service";
 import { upcomingEventsForWedding } from "@/modules/events/server/event.repository";
 import { upcomingTasksForWedding } from "@/modules/tasks/server/task.repository";
+import { guestSummaryForWedding } from "@/modules/guests/server/guest.repository";
+vi.mock("@/modules/guests/server/guest.repository", () => ({
+  guestSummaryForWedding: vi.fn(async () => ({
+    groups: 2,
+    capacity: 5,
+    confirmed: 3,
+  })),
+}));
 import { getDashboardView } from "./dashboard.service";
 vi.mock("./wedding.service", () => ({ getWeddingWorkspace: vi.fn() }));
 vi.mock("@/modules/events/server/event.repository", () => ({
@@ -21,6 +29,8 @@ it("resolves membership once and reads both panels for that same wedding", async
   expect(getWeddingWorkspace).toHaveBeenCalledTimes(1);
   expect(upcomingEventsForWedding).toHaveBeenCalledWith("wedding-a", now);
   expect(upcomingTasksForWedding).toHaveBeenCalledWith("wedding-a");
+  expect(guestSummaryForWedding).toHaveBeenCalledWith("wedding-a");
+  expect(result.guestSummary).toEqual({ groups: 2, capacity: 5, confirmed: 3 });
   expect(result).toMatchObject({
     wedding: { id: "wedding-a" },
     upcomingEvents: [],
@@ -34,4 +44,5 @@ it("does not read planning data for expired sessions", async () => {
   });
   expect(upcomingEventsForWedding).not.toHaveBeenCalled();
   expect(upcomingTasksForWedding).not.toHaveBeenCalled();
+  expect(guestSummaryForWedding).not.toHaveBeenCalled();
 });

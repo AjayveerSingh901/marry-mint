@@ -3,11 +3,13 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signupSchema, authErrorSchema } from "../contracts";
+import { authSuccessPath, useInviteAuthLink } from "./invite-continuation";
 import styles from "./signup.module.css";
 
 type FieldErrors = { name?: string; email?: string; password?: string };
 
 export function SignupForm() {
+  const loginHref = useInviteAuthLink("/login");
   const submissionPending = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -93,7 +95,7 @@ export function SignupForm() {
       setPasswordVisible(false);
       setMessage("Your account is ready. Opening your wedding workspace…");
       navigating = true;
-      window.location.replace("/app");
+      window.location.replace(authSuccessPath());
     } catch {
       setMessage(
         "We couldn’t reach the server. Check your connection and try again.",
@@ -238,7 +240,7 @@ export function SignupForm() {
           </button>
           <div className={styles.signinPrompt}>
             Already have an account?{" "}
-            <Link href="/login" className={styles.signinButton}>
+            <Link href={loginHref} className={styles.signinButton}>
               Sign in
             </Link>
           </div>

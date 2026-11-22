@@ -34,62 +34,73 @@ beforeEach(() => {
 });
 
 describe("wedding updates", () => {
-  it.each(["ADMIN", "MANAGER"])(
-    "rejects an old edit of wedding A after membership moves to wedding B for %s",
-    async (role) => {
-      const oldWeddingId = "a".repeat(24);
-      const replacementWeddingId = "b".repeat(24);
-      vi.mocked(WeddingMembership.findOne).mockReturnValue({
-        lean: vi
-          .fn()
-          .mockResolvedValue({ weddingId: replacementWeddingId, role }),
-      } as never);
-      await expect(
-        updateWeddingForUser("signed-in-user", {
-          expectedWeddingId: oldWeddingId,
-          brideName: "Wedding A bride",
-          groomName: "Wedding A groom",
-        }),
-      ).rejects.toMatchObject({ code: "WEDDING_CHANGED", status: 409 });
-      expect(Wedding.findOneAndUpdate).not.toHaveBeenCalled();
-    },
-  );
-  it.each(["ADMIN", "MANAGER"])(
-    "allows %s through its current membership and preserves existing location metadata and slug",
-    async (role) => {
-      vi.mocked(WeddingMembership.findOne).mockReturnValue({
-        lean: vi.fn().mockResolvedValue({ weddingId: "own-wedding", role }),
-      } as never);
-      vi.mocked(Wedding.findOneAndUpdate).mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          lean: vi.fn().mockResolvedValue({ _id: "own-wedding" }),
-        }),
-      } as never);
-      expect(
-        await updateWeddingForUser("signed-in-user", {
-          expectedWeddingId: "own-wedding",
+  it("rejects an old Admin edit of wedding A after membership moves to wedding B", async () => {
+    const oldWeddingId = "a".repeat(24);
+    const replacementWeddingId = "b".repeat(24);
+    vi.mocked(WeddingMembership.findOne).mockReturnValue({
+      lean: vi
+        .fn()
+        .mockResolvedValue({ weddingId: replacementWeddingId, role: "ADMIN" }),
+    } as never);
+    await expect(
+      updateWeddingForUser("signed-in-user", {
+        expectedWeddingId: oldWeddingId,
+        brideName: "Wedding A bride",
+        groomName: "Wedding A groom",
+      }),
+    ).rejects.toMatchObject({ code: "WEDDING_CHANGED", status: 409 });
+    expect(Wedding.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+  it("allows Admin edits and preserves existing location metadata and slug", async () => {
+    vi.mocked(WeddingMembership.findOne).mockReturnValue({
+      lean: vi
+        .fn()
+        .mockResolvedValue({ weddingId: "own-wedding", role: "ADMIN" }),
+    } as never);
+    vi.mocked(Wedding.findOneAndUpdate).mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        lean: vi.fn().mockResolvedValue({ _id: "own-wedding" }),
+      }),
+    } as never);
+    expect(
+      await updateWeddingForUser("signed-in-user", {
+        expectedWeddingId: "own-wedding",
+        brideName: "Updated",
+        location: { formattedAddress: "Jaipur" },
+        description: "",
+      }),
+    ).toEqual({ id: "own-wedding" });
+    expect(WeddingMembership.findOne).toHaveBeenCalledWith(
+      { userId: "signed-in-user" },
+      null,
+      { session },
+    );
+    expect(Wedding.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: "own-wedding", deletedAt: null },
+      {
+        $set: {
           brideName: "Updated",
-          location: { formattedAddress: "Jaipur" },
+          "location.formattedAddress": "Jaipur",
           description: "",
-        }),
-      ).toEqual({ id: "own-wedding" });
-      expect(WeddingMembership.findOne).toHaveBeenCalledWith({
-        userId: "signed-in-user",
-        role: { $in: ["ADMIN", "MANAGER"] },
-      });
-      expect(Wedding.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: "own-wedding", deletedAt: null },
-        {
-          $set: {
-            brideName: "Updated",
-            "location.formattedAddress": "Jaipur",
-            description: "",
-          },
         },
-        { returnDocument: "after", runValidators: true },
-      );
-    },
-  );
+      },
+      { session, returnDocument: "after", runValidators: true },
+    );
+  });
+  it("blocks a Manager with a current membership before the wedding write", async () => {
+    vi.mocked(WeddingMembership.findOne).mockReturnValue({
+      lean: vi
+        .fn()
+        .mockResolvedValue({ weddingId: "own-wedding", role: "MANAGER" }),
+    } as never);
+    await expect(
+      updateWeddingForUser("manager", {
+        expectedWeddingId: "own-wedding",
+        title: "Changed",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+    expect(Wedding.findOneAndUpdate).not.toHaveBeenCalled();
+  });
   it("blocks removed memberships before updating any wedding", async () => {
     vi.mocked(WeddingMembership.findOne).mockReturnValue({
       lean: vi.fn().mockResolvedValue(null),
@@ -234,13 +245,24 @@ describe("wedding persistence", () => {
     expect(Wedding.findOneAndUpdate).toHaveBeenCalledWith(
       { _id: "own-wedding", deletedAt: null },
       { $set: { weddingTime: "" } },
-      { returnDocument: "after", runValidators: true },
+      { session, returnDocument: "after", runValidators: true },
     );
   });
 });
 
 describe("wedding deletion", () => {
   const id = "a".repeat(24);
+  function creator(userId: string | null) {
+    vi.mocked(Wedding.findOne).mockReturnValue({
+      session: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          lean: vi
+            .fn()
+            .mockResolvedValue(userId ? { createdByUserId: userId } : null),
+        }),
+      }),
+    } as never);
+  }
   function membership(value: unknown) {
     vi.mocked(WeddingMembership.findOne).mockReturnValue({
       session: vi
@@ -257,13 +279,14 @@ describe("wedding deletion", () => {
   }
   it("archives the current wedding and removes memberships in one transaction", async () => {
     membership({ weddingId: id, role: "ADMIN" });
+    creator("user");
     archive({ _id: id });
     await expect(deleteWeddingForUser("user", id)).resolves.toEqual({
       deleted: true,
     });
     expect(WeddingMembership.findOne).toHaveBeenCalledWith({ userId: "user" });
     expect(Wedding.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: id, deletedAt: null },
+      { _id: id, deletedAt: null, createdByUserId: "user" },
       {
         $set: {
           deletedAt: expect.any(Date),
@@ -287,6 +310,18 @@ describe("wedding deletion", () => {
     expect(Wedding.findOneAndUpdate).not.toHaveBeenCalled();
     expect(WeddingMembership.deleteMany).not.toHaveBeenCalled();
   });
+  it("rejects another Admin without archiving or removing memberships", async () => {
+    membership({ weddingId: id, role: "ADMIN" });
+    creator("original-admin");
+    await expect(
+      deleteWeddingForUser("invited-admin", id),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      status: 403,
+    });
+    expect(Wedding.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(WeddingMembership.deleteMany).not.toHaveBeenCalled();
+  });
   it("prevents an old confirmation from deleting a replacement wedding", async () => {
     membership({ weddingId: "b".repeat(24), role: "ADMIN" });
     await expect(deleteWeddingForUser("user", id)).rejects.toMatchObject({
@@ -303,6 +338,7 @@ describe("wedding deletion", () => {
   });
   it("does not remove memberships if the wedding is unavailable", async () => {
     membership({ weddingId: id, role: "ADMIN" });
+    creator(null);
     archive(null);
     await expect(deleteWeddingForUser("user", id)).rejects.toMatchObject({
       code: "NOT_FOUND",
@@ -311,6 +347,7 @@ describe("wedding deletion", () => {
   });
   it("propagates membership removal failures out of the transaction", async () => {
     membership({ weddingId: id, role: "ADMIN" });
+    creator("user");
     archive({ _id: id });
     vi.mocked(WeddingMembership.deleteMany).mockRejectedValueOnce(
       new Error("write failed"),

@@ -3,7 +3,10 @@
 import { useRef, useState } from "react";
 import styles from "./signup.module.css";
 
-export function SignoutButton() {
+export function SignoutButton({
+  destination = "/login",
+  label = "Sign out",
+}: { destination?: string; label?: string } = {}) {
   const pending = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -17,9 +20,11 @@ export function SignoutButton() {
       const response = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin",
+        referrer: "",
+        referrerPolicy: "origin",
       });
       if (response.ok || response.status === 401) {
-        window.location.replace("/login");
+        window.location.replace(destination);
         return;
       }
       setMessage("We couldn’t sign you out. Please try again.");
@@ -38,7 +43,7 @@ export function SignoutButton() {
         disabled={submitting}
         onClick={signOut}
       >
-        {submitting ? "Signing out…" : "Sign out"}
+        {submitting ? "Signing out…" : label}
       </button>
       <p className={styles.formMessage} role="status">
         {message}

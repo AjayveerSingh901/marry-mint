@@ -1,4 +1,11 @@
 import { getDashboardView } from "@/modules/weddings/server/dashboard.service";
+vi.mock("@/modules/guests/server/guest.repository", () => ({
+  guestSummaryForWedding: vi.fn(async () => ({
+    groups: 0,
+    capacity: 0,
+    confirmed: 0,
+  })),
+}));
 vi.mock("@/modules/tasks/server/task.repository", () => ({
   upcomingTasksForWedding: vi.fn(async () => []),
 }));

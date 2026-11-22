@@ -51,7 +51,7 @@ no separate backend service. The scaffold does not implement these later feature
   npm run db:check command verifies connectivity and database-user authentication.
 
 Account creation, login/logout, database sessions, wedding creation/editing/archival,
-and the protected dashboard at /app are implemented. Events and Tasks now have
+and the protected dashboard at /app are implemented. Events, Tasks, and Guests have
 working persistence and dashboard integration. Password reset, other planning modules, public wedding pages,
 RSVP, email, uploads, and deployment remain upcoming. No claim in the
 original design documents changes the source status described here.
@@ -435,8 +435,13 @@ existing service. No new feature models, mutations, or aggregate API are introdu
 The countdown compares calendar dates in the saved wedding time zone using UTC
 day arithmetic, including leap days and daylight-saving changes. It is calculated
 on each page render, with separate wording for today and past dates. The optional
-wedding time displays exactly as entered. Existing Edit and ADMIN-only confirmed
-Delete controls retain their services and stale-wedding preconditions.
+wedding time displays exactly as entered. The owner narrowed the Wedding settings
+permissions on 20 November 2026. Only Admins can edit details. Archival requires
+both Admin membership and the wedding's stored creator ID. The server enforces
+both rules and retains stale-wedding preconditions. The dashboard receives an
+isCreator flag rather than the creator ID. The older API design permits Manager
+edits, but the owner's decision supersedes it for wedding details. Other planning
+features retain their existing permissions.
 
 The owner's existing logo, manual-time preference, image-free wedding screens,
 and saved data supersede the exports' sample venues, timezone labels, Atelier
@@ -555,6 +560,110 @@ undated tasks remain visible in the Tasks list. Default tests remain credential-
 Live persistence, rollback, concurrency, and responsive/keyboard review require
 separate verification; implementation does not imply those checks passed.
 
+## Guest Management
+
+The organizer workspace implements searchable, paginated guest groups and
+separate add/edit screens. Stitch references in project 13100345171131312670
+are 4c74f7fad2f84d07ad4fc6ecf70ad163 (list), 80554d03b71c42b495c2ec000872ce3e
+(form), ead3b163c1634102be63bf1b21a67c0c (mobile), and
+d7f5fc2295e74f0fb5844b25d6635089 (dashboard). The cream palette, gold event
+chips, and compact totals use the existing workspace navigation and fonts.
+
+One record represents an invitation group. Party limits include the named
+guest and default to one. Contact details, notes, and event selection are
+optional. New links require active events in the same wedding. Existing
+archived or unavailable links can be retained or cleared. The dashboard displays
+the number of groups and the sum of all party limits for the authorized wedding.
+RSVP status is read-only and new groups start pending.
+
+The Guests service resolves tenancy from the session and membership. Guest
+REST reads support name/email/phone search, event and RSVP filters, delivery
+state filtering, and name/ID pagination. Writes use the specified 8 KiB JSON
+limit and same-origin guard. Creation uses an expectedWeddingId precondition.
+Edits and confirmed permanent deletion use expectedVersion. Writes serialize
+with event and wedding archival using the shared parent write pattern.
+Edits preserve RSVP data and guard against capacity falling below recorded
+attendance.
+
+The stable-sharing exception in API §§44/108 applies. Guest creation generates a
+unique 32-byte random invitation secret with default selection disabled.
+Ordinary responses explicitly project public organizer fields and leave out
+secrets and normalized email. Guest deletion must cancel pending email jobs
+when the delivery feature introduces them.
+
+## Guest invitations and RSVP
+
+The Invitations & RSVP workspace adapts the planner and recipient Stitch desktop
+and mobile designs. Admins and Managers can search and filter guest groups and
+preview or copy their stable invitation link. The sharing API retrieves the
+secret only after wedding membership is resolved and builds the URL from the
+configured origin. Links require at least one active event. Previewing and
+copying do not mark an invitation as delivered.
+
+Guests can open /invite/:token without an account. The page and API project only
+public wedding details and active events invited to that group within its
+wedding. They use private no-store responses, no-referrer and noindex, and
+exclude token paths from Next request logging. Events display in IST. Deleted
+guests, archived weddings, and links without active events become unavailable.
+When the tab regains focus or an RSVP conflicts with an edit, the page refreshes
+the complete invitation and keeps any unsaved RSVP choices. Submission pauses
+while the invitation refresh is in flight.
+
+Each guest group submits one editable RSVP for its entire invitation. Declines
+save zero. Attendance must be within the current group limit. Validate the link
+and input before rate limiting, then consume the invitation quota before the
+shared quota. RSVP writes use the same-origin guard, a wedding transaction, and
+an atomic guest revision/capacity check. Identical replies preserve the saved
+timestamp. Organiser cards summarize group statuses and confirmed attendees
+independently of planned capacity. The wedding dashboard also shows the confirmed
+headcount. Email delivery, reminders, deadlines and per-event RSVPs remain deferred.
+
+## Wedding Team invitations
+
+The Wedding Team sidebar replaces the Settings location described in the PRD for
+this feature. Members can view the roster per the API contract. Admins also get
+pending invitations, paginated at 20 per page, and can send or revoke. The design uses Stitch
+screens 44a4c3f6a23e418dbb3bd600dd5459e4 (team),
+16c5057dff3b4053b11788a732a25c8b (send),
+149ef4dbbb264c358a8b0bf40e36cee4 (recipient), and
+08b253d7f2ee46e9b42d2595c469a6bf (recipient states).
+
+An invitation expires after seven days. The database stores a domain-separated
+HMAC-SHA-256 hash of a 32-byte random token. A partial unique index prevents
+duplicate pending invitations for a normalized email in the wedding. When an
+Admin replaces an expired invitation, the older record is marked EXPIRED to
+release its index slot. Same-origin REST writes recheck the Admin role and
+active wedding. The invite form includes an expected wedding ID to detect a
+stale workspace.
+
+Resend receives the recipient address and private link through a server-only
+plain-text adapter with a per-invitation idempotency key. Sending requires a
+verified RESEND_FROM_EMAIL and RESEND_API_KEY. NEXT_PUBLIC_APP_URL supplies the
+link origin and must be reachable by recipients. The code reserves the
+invitation before sending and revokes the pending link if the provider response
+cannot confirm the send. The Admin can then retry with a fresh invitation.
+When an app crash leaves an unconfirmed pending record, the Admin can revoke it
+before sending a replacement.
+
+The recipient page at /join/:token displays a scoped invitation summary.
+Sign-in and signup retain the token in the browser URL fragment and return to
+the invitation. Accepting checks expiration, normalized account email,
+revocation status, and the one-wedding rule before atomically claiming the
+invite and inserting a membership. A matching existing member keeps their
+current role. The shared parent wedding write coordinates acceptance, revoke,
+and wedding archival. Token routes use private no-store responses, no-referrer
+and noindex, and are excluded from Next.js incoming request logging.
+
+Admins can change the role of a current member or remove their membership through
+PATCH and DELETE /api/members/:membershipId. The server scopes both operations
+to the caller's wedding, rechecks Admin membership, and writes the parent
+wedding inside the transaction to serialize competing team and planning writes.
+Wedding detail edits now participate in that transaction pattern. The creator
+membership is protected from demotion and removal because only the creator Admin
+can archive the wedding. A separate last-Admin check guards older records and
+concurrent writes. Removing a member deletes their membership and keeps their
+account and session. Workspace access is rechecked on the next request.
+
 ## Source documents and unresolved decisions
 
 PRD.md defines product requirements; SYSTEM_DESIGN.md defines architecture;
@@ -573,7 +682,7 @@ before each feature.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Guest tokens                   | API sections 44/108 explicitly introduce stable stored sharing secrets; session/reset/member tokens remain hashed. Ordinary CRUD must not disclose guest tokens.                                                                      |
 | Gallery tokens                 | Resolved for wedding creation by the explicit exception in API section 108. Store a stable high-entropy token with select:false and exclude it from ordinary DTOs. Earlier hash-only gallery storage is superseded within this scope. |
-| Token hashing                  | Sessions now use owner-approved HMAC-SHA-256 with SESSION_SECRET. Resolve reset/member token details with those features.                                                                                                             |
+| Token hashing                  | Sessions and team invitations use purpose-separated HMAC-SHA-256 with SESSION_SECRET. Resolve password-reset details with that feature.                                                                                               |
 | Photos                         | The lifecycle addendum explicitly introduces PENDING/READY/DELETED and replaces metadata hard deletion with a hidden tombstone. Reconcile the earlier schema/index/API examples when implementing photos.                             |
 | Task sorting                   | Resolved by the owner on 19 November 2026: main list uses newest creation first, with ID tie-breaker. Dashboard deadlines use dueDate ascending.                                                                                      |
 | Cron                           | The API specifies POST while Vercel Cron invokes GET. Reconcile invocation and secret verification before email jobs.                                                                                                                 |

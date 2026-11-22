@@ -15,7 +15,7 @@ export default async function EditWeddingPage() {
     (await cookies()).get(SESSION_COOKIE)?.value,
   );
   if (!workspace) redirect("/login");
-  if (!workspace.wedding) redirect("/app");
+  if (workspace.wedding?.role !== "ADMIN") redirect("/app");
   const wedding = workspace.wedding;
   return (
     <WeddingShell>
