@@ -380,8 +380,12 @@
   padding: 18px 0;
   overflow-wrap: anywhere;
 }
+.upcoming li:first-child {
+  padding-top: 0;
+}
 .upcoming li:last-child {
   border: 0;
+  padding-bottom: 0;
 }
 .upcoming a {
   color: #0057b8;
@@ -394,19 +398,6 @@
   line-height: 1.8;
   color: #434955;
   margin-top: 8px;
-}
-.dashboardActions {
-  display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
-  margin-top: 18px;
-}
-.dashboardActions a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 13px;
-  color: #0057b8;
 }
 @media (max-width: 700px) {
   .card {

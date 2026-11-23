@@ -1,7 +1,7 @@
 import "server-only";
-import { argon2id, hash } from "argon2";
 import { AppError } from "@/server/http/errors";
 import { signupSchema } from "../contracts";
+import { hashPassword } from "./password";
 import { emailExists, persistRegistration } from "./registration.repository";
 import { limitSignup } from "./rate-limit";
 import { newSession } from "./session";
@@ -35,12 +35,7 @@ export async function registerAccount(input: unknown) {
       409,
     );
   }
-  const passwordHash = await hash(values.password, {
-    type: argon2id,
-    memoryCost: 65536,
-    timeCost: 3,
-    parallelism: 1,
-  });
+  const passwordHash = await hashPassword(values.password);
   try {
     const user = await persistRegistration(values, passwordHash, {
       tokenHash: session.tokenHash,

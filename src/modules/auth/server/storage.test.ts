@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
-  const models = Array.from({ length: 3 }, () => ({
+  const models = Array.from({ length: 4 }, () => ({
     createCollection: vi.fn(),
     createIndexes: vi.fn(),
   }));
@@ -15,6 +15,7 @@ vi.mock("./models", () => ({
   User: mocks.models[0],
   Session: mocks.models[1],
   AuthRateLimit: mocks.models[2],
+  PasswordReset: mocks.models[3],
 }));
 const authGlobal = globalThis as typeof globalThis & {
   marryMintAuthStorage?: unknown;

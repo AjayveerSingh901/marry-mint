@@ -1,7 +1,7 @@
 import "server-only";
 import type { Db } from "mongodb";
 import { connectDatabase } from "@/server/db/connection";
-import { AuthRateLimit, Session, User } from "./models";
+import { AuthRateLimit, PasswordReset, Session, User } from "./models";
 
 const authGlobal = globalThis as typeof globalThis & {
   marryMintAuthStorage?: { database: Db; ready: Promise<void> };
@@ -17,7 +17,7 @@ export async function ensureAuthStorage() {
   }
   // Build only the indexes required by this feature, before any transaction.
   const ready = (async () => {
-    for (const model of [User, Session, AuthRateLimit]) {
+    for (const model of [User, Session, AuthRateLimit, PasswordReset]) {
       await model.createCollection();
       await model.createIndexes();
     }

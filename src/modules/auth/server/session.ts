@@ -47,9 +47,10 @@ export async function getSessionUser(
   }).lean();
   if (!session) return null;
   const user = await User.findById(session.userId)
-    .select("_id name email")
+    .select("_id name email passwordVersion")
     .lean();
-  return user
+  // A login already verifying the old password can finish after the reset.
+  return user && (user.passwordVersion ?? 0) === (session.passwordVersion ?? 0)
     ? { id: String(user._id), name: user.name, email: user.email }
     : null;
 }

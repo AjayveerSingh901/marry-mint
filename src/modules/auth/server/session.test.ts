@@ -88,4 +88,30 @@ describe("registration sessions", () => {
       maxAge: 604800,
     });
   });
+
+  it("rejects a session issued from old credentials after a password reset", async () => {
+    vi.mocked(Session.findOne).mockReturnValue({
+      lean: async () => ({ userId: "user-id", passwordVersion: 2 }),
+    } as never);
+    const lean = vi.fn().mockResolvedValue({
+      _id: "user-id",
+      name: "Priya",
+      email: "priya@example.com",
+      passwordVersion: 3,
+    });
+    vi.mocked(User.findById).mockReturnValue({
+      select: () => ({ lean }),
+    } as never);
+    expect(await getSessionUser("a".repeat(43))).toBeNull();
+    lean.mockResolvedValueOnce({
+      _id: "user-id",
+      name: "Priya",
+      email: "priya@example.com",
+      passwordVersion: 2,
+    });
+    expect(await getSessionUser("a".repeat(43))).toHaveProperty(
+      "id",
+      "user-id",
+    );
+  });
 });

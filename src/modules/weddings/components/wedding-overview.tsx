@@ -190,30 +190,41 @@ export function WeddingOverview({
           <WorkspaceIcon name="arrow" />
         </a>
       </nav>
-      <section className={styles.panel} aria-labelledby="upcoming-tasks-title">
-        <div className={styles.panelHeading}>
-          <WorkspaceIcon name="tasks" />
-          <h2 id="upcoming-tasks-title">Upcoming tasks</h2>
-        </div>
-        <UpcomingTasks tasks={upcomingTasks} timeZone={wedding.timeZone} />
-      </section>
-      <section className={styles.panel} aria-labelledby="guest-summary-title">
-        <div className={styles.panelHeading}>
-          <WorkspaceIcon name="guests" />
-          <h2 id="guest-summary-title">Guests</h2>
-        </div>
-        <GuestTotals {...guestSummary} />
-        <p>
-          Confirmed guests: {guestSummary.confirmed.toLocaleString("en-IN")}
-        </p>
-        <div className={styles.panelFooter}>
-          <a href="/app/guests">
-            View guest list <WorkspaceIcon name="arrow" />
-          </a>
-          <a href="/app/guests/new">Add guest</a>
-          <a href="/app/invitations-rsvp">Invitations &amp; RSVP</a>
-        </div>
-      </section>
+      <div className={styles.planningGrid}>
+        <section
+          className={`${styles.panel} ${styles.planningPanel}`}
+          aria-labelledby="upcoming-tasks-title"
+        >
+          <div className={styles.panelHeading}>
+            <WorkspaceIcon name="tasks" />
+            <h2 id="upcoming-tasks-title">Upcoming tasks</h2>
+          </div>
+          <UpcomingTasks tasks={upcomingTasks} timeZone={wedding.timeZone} />
+          <div className={styles.panelFooter}>
+            <a href="/app/tasks">
+              View all tasks <WorkspaceIcon name="arrow" />
+            </a>
+            <a href="/app/tasks/new">Add task</a>
+          </div>
+        </section>
+        <section
+          className={`${styles.panel} ${styles.planningPanel}`}
+          aria-labelledby="guest-summary-title"
+        >
+          <div className={styles.panelHeading}>
+            <WorkspaceIcon name="guests" />
+            <h2 id="guest-summary-title">Guests</h2>
+          </div>
+          <GuestTotals {...guestSummary} showConfirmed />
+          <div className={styles.panelFooter}>
+            <a href="/app/guests">
+              View guest list <WorkspaceIcon name="arrow" />
+            </a>
+            <a href="/app/guests/new">Add guest</a>
+            <a href="/app/invitations-rsvp">Invitations &amp; RSVP</a>
+          </div>
+        </section>
+      </div>
     </>
   );
 }

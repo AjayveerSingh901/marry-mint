@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { ComingSoonButton } from "@/components/coming-soon-button";
 import { signinSchema, authErrorSchema } from "../contracts";
 import { authSuccessPath, useInviteAuthLink } from "./invite-continuation";
 import styles from "./signup.module.css";
@@ -179,12 +178,9 @@ export function SigninForm() {
             )}
           </div>
           <div className={styles.forgotPassword}>
-            <ComingSoonButton
-              className={styles.signinButton}
-              feature="Password reset"
-            >
+            <Link className={styles.signinButton} href="/forgot-password">
               Forgot password?
-            </ComingSoonButton>
+            </Link>
           </div>
           <button
             type="submit"

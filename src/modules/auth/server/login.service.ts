@@ -38,6 +38,7 @@ export async function loginAccount(input: unknown) {
   await createLoginSession(user._id, {
     tokenHash: session.tokenHash,
     expiresAt: session.expiresAt,
+    passwordVersion: user.passwordVersion ?? 0,
   });
   return {
     user: { id: String(user._id), name: user.name, email: user.email },

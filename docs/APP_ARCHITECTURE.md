@@ -52,8 +52,11 @@ no separate backend service. The scaffold does not implement these later feature
 
 Account creation, login/logout, database sessions, wedding creation/editing/archival,
 and the protected dashboard at /app are implemented. Events, Tasks, and Guests have
-working persistence and dashboard integration. Password reset, other planning modules, public wedding pages,
-RSVP, email, uploads, and deployment remain upcoming. No claim in the
+working persistence and dashboard integration. Wedding Team, guest RSVP, and
+password reset are implemented. The private Vercel pilot and Resend team
+invitation delivery have been verified by the owner. Live password-reset
+delivery, additional planning modules, public wedding pages, and uploads remain
+upcoming. No claim in the
 original design documents changes the source status described here.
 
 ## Database connection preparation
@@ -233,8 +236,8 @@ resources return NOT_FOUND. Member-management mutations require ADMIN, and
 concurrent operations must never remove/demote the final Admin.
 
 Registration uses the agreed Argon2id, fixed seven-day sessions, and HMAC-SHA-256
-token hashing choices. Password-reset session invalidation remains a decision for
-the reset increment. Wedding membership authorization accompanies onboarding and
+token hashing choices. Successful password reset revokes all existing sessions
+for that account. Wedding membership authorization accompanies onboarding and
 wedding-domain features.
 
 ## Account creation milestone
@@ -727,6 +730,27 @@ Database integration tests must use an isolated test database supporting the
 transactions under test; provider tests must be separately opt-in. Default checks
 must remain credential-free. Default tests use mocks; db:check and auth:check
 separately verify Atlas behavior. Provider checks accompany their features.
+
+## Password recovery
+
+The sign-in recovery link opens `/forgot-password`, and the email opens
+`/reset-password`. The forgotten-password API rate limits normalized email
+requests before returning the same confirmation for known and unknown accounts.
+The account lookup and Resend delivery run after the response. The existing
+Resend provider configuration is shared with team invitations. Sending domains
+should keep click tracking disabled for private links.
+
+The reset token is random, expires after 30 minutes, and is stored as a
+purpose-separated HMAC-SHA-256 hash. The email puts the raw token in the URL
+fragment, and the client submits it in same-origin JSON for validation and
+reset. Checking a link leaves it usable. A usable token is required before
+charging the per-token and shared recovery quotas. Well-formed rejected tokens
+use a dedicated quota for each action. A successful reset uses a transaction
+to consume the token, replace the Argon2id password hash, advance the account's
+password version, and delete the account's sessions. Other outstanding reset
+links and sessions bound to the old version are then unusable, including a
+session created by a login racing the reset. Earlier accounts and sessions
+without a stored version use version zero.
 
 ## Incremental roadmap
 

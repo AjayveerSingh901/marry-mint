@@ -38,15 +38,9 @@ async function resendFailure(response: Response, from: string) {
   return "Email delivery couldn’t be confirmed. Check the request under Logs in Resend before trying again.";
 }
 
-export async function sendTeamInvitation(
+async function sendEmail(
   config: ReturnType<typeof getResendConfig>,
-  input: {
-    email: string;
-    url: string;
-    role: string;
-    wedding: string;
-    id: string;
-  },
+  email: { to: string; subject: string; text: string; idempotencyKey: string },
 ): Promise<SendResult> {
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -54,13 +48,13 @@ export async function sendTeamInvitation(
       headers: {
         Authorization: `Bearer ${config.key}`,
         "Content-Type": "application/json",
-        "Idempotency-Key": `wedding-team-invite/${input.id}`,
+        "Idempotency-Key": email.idempotencyKey,
       },
       body: JSON.stringify({
         from: `Marry Mint <${config.from}>`,
-        to: [input.email],
-        subject: "You’re invited to join a Marry Mint wedding team",
-        text: `You’re invited to help plan ${input.wedding} as ${input.role}.\n\nOpen this private invitation: ${input.url}\n\nSign in or create an account with this email address. The invitation expires in 7 days.`,
+        to: [email.to],
+        subject: email.subject,
+        text: email.text,
       }),
       signal: AbortSignal.timeout(10000),
       redirect: "error",
@@ -77,4 +71,34 @@ export async function sendTeamInvitation(
         "The app couldn’t confirm a response from Resend. Check your connection and Resend Logs before trying again.",
     };
   }
+}
+
+export function sendTeamInvitation(
+  config: ReturnType<typeof getResendConfig>,
+  input: {
+    email: string;
+    url: string;
+    role: string;
+    wedding: string;
+    id: string;
+  },
+) {
+  return sendEmail(config, {
+    to: input.email,
+    subject: "You’re invited to join a Marry Mint wedding team",
+    text: `You’re invited to help plan ${input.wedding} as ${input.role}.\n\nOpen this private invitation: ${input.url}\n\nSign in or create an account with this email address. The invitation expires in 7 days.`,
+    idempotencyKey: `wedding-team-invite/${input.id}`,
+  });
+}
+
+export function sendPasswordReset(
+  config: ReturnType<typeof getResendConfig>,
+  input: { email: string; url: string; id: string },
+) {
+  return sendEmail(config, {
+    to: input.email,
+    subject: "Reset your Marry Mint password",
+    text: `Use this private link to reset your password:\n\n${input.url}\n\nThe link expires in 30 minutes and works once. If you didn’t request a reset, you can ignore this email.`,
+    idempotencyKey: `password-reset/${input.id}`,
+  });
 }

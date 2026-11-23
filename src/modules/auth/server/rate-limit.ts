@@ -61,6 +61,50 @@ export async function limitLogin(emailNormalized: string, now = new Date()) {
   await consume("login-global", 60, 60_000, now);
 }
 
+export async function limitPasswordResetRequest(
+  emailNormalized: string,
+  now = new Date(),
+) {
+  const message = "Too many reset requests. Please try again later.";
+  await consume(
+    `password-reset-email-${hashAuthValue("password-reset-email", emailNormalized)}`,
+    3,
+    15 * 60_000,
+    now,
+    message,
+  );
+  await consume("password-reset-request-global", 30, 60_000, now, message);
+}
+
+export async function limitPasswordResetAttempt(
+  tokenHash: string,
+  action: "check" | "reset",
+  now = new Date(),
+) {
+  const message = "Too many reset attempts. Please try again later.";
+  await consume(
+    `password-reset-${action}-${tokenHash}`,
+    10,
+    15 * 60_000,
+    now,
+    message,
+  );
+  await consume(`password-reset-${action}-global`, 60, 60_000, now, message);
+}
+
+export async function limitInvalidPasswordResetAttempt(
+  action: "check" | "reset",
+  now = new Date(),
+) {
+  await consume(
+    `password-reset-${action}-invalid-global`,
+    60,
+    60_000,
+    now,
+    "Too many reset attempts. Please try again later.",
+  );
+}
+
 export async function limitGuestRsvp(token: string, now = new Date()) {
   const message = "Too many RSVP attempts. Please try again later.";
   await consume(

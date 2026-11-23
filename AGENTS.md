@@ -21,8 +21,10 @@ Manual wedding-flow and dashboard/navigation review have passed, including owner
 acceptance. Broader authorization, concurrency, and rollback review remain pending.
 Wedding Team supports member viewing, Admin-only role changes, removal, sending
 and revocation, and invitation acceptance with the matching account. The wedding
-creator's membership is protected. Live Resend and authenticated
-join verification remain pending. Password reset and automated guest delivery are upcoming.
+creator's membership is protected. The owner verified Resend delivery and an
+authenticated Manager join on the private Vercel pilot. Password reset is
+implemented with expiring, single-use links and revocation of existing sessions.
+Live password-reset email testing and automated guest delivery remain upcoming.
 Read docs/PROJECT_STATUS.md for completed milestones and current progress.
 Implementation claims in the supplied design documents do not establish that
 features exist in this checkout. Inspect source and tests before reporting status.

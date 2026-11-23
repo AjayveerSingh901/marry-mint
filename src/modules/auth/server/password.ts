@@ -1,5 +1,14 @@
 import "server-only";
-import { verify } from "argon2";
+import { argon2id, hash, verify } from "argon2";
+
+export function hashPassword(password: string) {
+  return hash(password, {
+    type: argon2id,
+    memoryCost: 65536,
+    timeCost: 3,
+    parallelism: 1,
+  });
+}
 
 // Public dummy hash keeps unknown-email verification on the Argon2 path.
 const DUMMY_PASSWORD_HASH =

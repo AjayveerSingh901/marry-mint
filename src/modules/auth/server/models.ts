@@ -13,6 +13,7 @@ const userSchema = new Schema(
       maxlength: 254,
     },
     passwordHash: { type: String, required: true, select: false },
+    passwordVersion: { type: Number, default: 0 },
   },
   { timestamps: true, collection: "users" },
 );
@@ -26,6 +27,7 @@ const sessionSchema = new Schema(
       ref: "MarryMintUser",
     },
     tokenHash: { type: String, required: true, select: false },
+    passwordVersion: { type: Number, default: 0 },
     expiresAt: { type: Date, required: true },
   },
   { timestamps: { createdAt: true, updatedAt: false }, collection: "sessions" },
@@ -33,6 +35,27 @@ const sessionSchema = new Schema(
 sessionSchema.index({ tokenHash: 1 }, { unique: true });
 sessionSchema.index({ userId: 1 });
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+const passwordResetSchema = new Schema(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      required: true,
+      ref: "MarryMintUser",
+    },
+    tokenHash: { type: String, required: true, select: false },
+    passwordVersion: { type: Number, required: true },
+    expiresAt: { type: Date, required: true },
+    usedAt: Date,
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+    collection: "password_reset_tokens",
+  },
+);
+passwordResetSchema.index({ tokenHash: 1 }, { unique: true });
+passwordResetSchema.index({ userId: 1 });
+passwordResetSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const counterSchema = new Schema(
   {
@@ -46,6 +69,7 @@ counterSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 type UserRecord = InferSchemaType<typeof userSchema>;
 type SessionRecord = InferSchemaType<typeof sessionSchema>;
+type PasswordResetRecord = InferSchemaType<typeof passwordResetSchema>;
 type CounterRecord = InferSchemaType<typeof counterSchema>;
 
 export const User: Model<UserRecord> =
@@ -54,6 +78,13 @@ export const User: Model<UserRecord> =
 export const Session: Model<SessionRecord> =
   (mongoose.models.MarryMintSession as Model<SessionRecord> | undefined) ??
   mongoose.model<SessionRecord>("MarryMintSession", sessionSchema);
+export const PasswordReset: Model<PasswordResetRecord> =
+  (mongoose.models.MarryMintPasswordReset as
+    Model<PasswordResetRecord> | undefined) ??
+  mongoose.model<PasswordResetRecord>(
+    "MarryMintPasswordReset",
+    passwordResetSchema,
+  );
 export const AuthRateLimit: Model<CounterRecord> =
   (mongoose.models.MarryMintAuthRateLimit as
     Model<CounterRecord> | undefined) ??

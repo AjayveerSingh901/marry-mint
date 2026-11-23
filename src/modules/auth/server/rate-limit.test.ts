@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { limitSignup, limitLogin } from "./rate-limit";
+import {
+  limitInvalidPasswordResetAttempt,
+  limitPasswordResetAttempt,
+  limitSignup,
+  limitLogin,
+} from "./rate-limit";
 
 const { findCounter } = vi.hoisted(() => ({ findCounter: vi.fn() }));
 vi.mock("./models", () => ({
@@ -101,6 +106,21 @@ describe("shared authentication rate counters", () => {
     ).resolves.toBeUndefined();
     expect(findCounter.mock.calls[1][2]).toEqual({ returnDocument: "after" });
   });
+
+  it.each(["check", "reset"] as const)(
+    "keeps the %s quota for usable links independent of an exhausted invalid-link quota",
+    async (action) => {
+      const window = Math.floor(now.getTime() / 60_000);
+      counts.set(`password-reset-${action}-invalid-global:${window}`, 60);
+      await expect(
+        limitInvalidPasswordResetAttempt(action, now),
+      ).rejects.toMatchObject({ status: 429 });
+      await expect(
+        limitPasswordResetAttempt("a".repeat(64), action, now),
+      ).resolves.toBeUndefined();
+      expect(counts.get(`password-reset-${action}-global:${window}`)).toBe(1);
+    },
+  );
 
   it("fails closed when shared counters are unavailable", async () => {
     findCounter.mockImplementationOnce(() => ({

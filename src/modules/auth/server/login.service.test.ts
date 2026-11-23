@@ -51,6 +51,7 @@ describe("working sign in", () => {
     expect(createLoginSession).toHaveBeenCalledWith(user._id, {
       tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
       expiresAt: expect.any(Date),
+      passwordVersion: 0,
     });
     expect(result.user).toEqual({
       id: "user-id",

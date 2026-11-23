@@ -1,6 +1,6 @@
 # marry-mint project status
 
-Last updated on 22 November 2026.
+Last updated on 23 November 2026.
 
 ## Progress summary
 
@@ -21,9 +21,12 @@ Last updated on 22 November 2026.
 | Wedding Events                           | Owner accepted; live review pending     | 19 November 2026 | This increment |
 | Wedding Tasks                            | Owner accepted; manual lifecycle passed | 19 November 2026 | This increment |
 | Guest Management                         | Implemented; manual review pending      | 20 November 2026 | This increment |
-| Wedding Team invitations                 | Implemented; live review pending        | 20 November 2026 | This increment |
+| Wedding Team invitations                 | Owner verified delivery and acceptance  | 20 November 2026 | This increment |
 | Wedding Team member management           | Implemented; manual review pending      | 20 November 2026 | This increment |
 | Guest Invitations & RSVP                 | Owner accepted; manual RSVP flow passed | 22 November 2026 | This increment |
+| Private Vercel pilot                     | Owner verified primary flows            | 23 November 2026 | marrymint.site |
+| Password recovery                        | Owner accepted; automated checks passed | 23 November 2026 | This increment |
+| Dashboard task and guest card layout     | Owner accepted; Chrome review passed    | 23 November 2026 | This increment |
 
 The application runs locally with a responsive public homepage and illustrative
 wedding-planning content and a responsive signup UI at /signup. Start planning
@@ -927,6 +930,51 @@ event changed in another tab.
 **Remaining work** — Live Resend delivery to a recipient through a verified sender,
 authenticated member role and removal checks, and the browser and concurrency
 checks listed in the earlier milestones.
+
+### 23 November 2026 — Private Vercel pilot
+
+**Status** — The private pilot runs on the GoDaddy domain `marrymint.site` with
+its own Atlas cluster. The owner verified account creation, sign-in and sign-out,
+wedding setup, event display, and guest RSVP. The owner verified custom-domain
+sign-in, delivery through the verified Resend sending subdomain, Manager
+invitation acceptance, and the Manager's planning access and wedding permissions
+in the UI.
+
+**Remaining work** — The pilot's Atlas network access is temporary. Member
+role-change and removal checks and the broader concurrency review remain open.
+
+### 23 November 2026 — Password recovery
+
+**Status** — The owner accepted this increment for `dev`. The desktop and mobile Stitch designs
+informed the Forgot password and Reset password screens. The app uses the
+existing Marry Mint branding and presents confirmation, mismatch, expired or used
+link, and success states based on the actual flow.
+
+The request endpoint rate limits email submissions and gives a generic response
+before account lookup and Resend delivery. The reset link is hashed at rest,
+single-use, and expires after 30 minutes. A successful password reset replaces
+the password and revokes that account's existing sessions. Link checks and
+reset submissions verify token usability before charging the shared quota.
+Well-formed invalid and expired tokens use a separate quota.
+
+**Verification** — Formatting, lint, type checking, all 394 unit tests, and a
+webpack production build passed. The tests cover token expiry, replay, old
+sessions, the client's handling of failed recovery requests, and quota isolation
+for both reset endpoints. Local HTTP checks loaded the sign-in and both recovery
+pages and rejected a malformed reset token.
+
+**Remaining work** — Live password reset email delivery and end-to-end review
+against the development database are pending.
+
+### 23 November 2026 — Dashboard task and guest card layout
+
+**Status** — The owner accepted the revised dashboard. Upcoming tasks and Guests
+sit side by side when space allows and stack on narrower screens. Their action
+links have distinct button styling and wrap with spacing. Confirmed guests has
+its own metric tile.
+
+**Verification** — The local dashboard was checked in Chrome at desktop and
+narrow widths. The automated checks and webpack production build passed.
 
 ## Maintaining this file
 

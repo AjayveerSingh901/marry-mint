@@ -8,7 +8,7 @@ export async function findCredentials(emailNormalized: string) {
 
 export async function createLoginSession(
   userId: Types.ObjectId,
-  data: { tokenHash: string; expiresAt: Date },
+  data: { tokenHash: string; expiresAt: Date; passwordVersion: number },
 ) {
   await Session.create({ userId, ...data });
 }
