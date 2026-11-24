@@ -1,13 +1,16 @@
 "use client";
 import { useRef, useState } from "react";
+import { InvitationReminder } from "./invitation-reminder";
 import styles from "./invitations.module.css";
 
 export function ShareInvitation({
   guestId,
   name,
+  canRemind,
 }: {
   guestId: string;
   name: string;
+  canRemind?: boolean;
 }) {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -70,6 +73,7 @@ export function ShareInvitation({
         >
           Copy link
         </button>
+        {canRemind && <InvitationReminder guestId={guestId} name={name} />}
       </div>
       <p className={styles.feedback} role="status">
         {message}

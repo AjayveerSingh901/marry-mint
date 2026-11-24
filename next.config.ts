@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
         /\/api\/(?:public\/)?member-invitations\//,
         /\/invite\//,
         /\/api\/public\/invitations\//,
+        /^\/gallery\//,
+        /\/api\/public\/galleries\//,
       ],
     },
   },
@@ -23,6 +25,8 @@ const nextConfig: NextConfig = {
       "/invite/:token",
       "/api/public/invitations/:token",
       "/api/public/invitations/:token/rsvp",
+      "/gallery/:token",
+      "/api/public/galleries/:path*",
     ].map((source) => ({
       source,
       headers: [

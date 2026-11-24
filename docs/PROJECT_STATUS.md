@@ -29,6 +29,8 @@ Last updated on 24 November 2026.
 | Dashboard task and guest card layout     | Owner accepted; Chrome review passed      | 23 November 2026 | This increment |
 | Paid expenses and dashboard total        | Owner accepted; saves and totals verified | 24 November 2026 | dev increment  |
 | My Vendors and expense linking           | Owner accepted; linking retest pending    | 24 November 2026 | dev increment  |
+| Manual WhatsApp RSVP reminders           | Owner accepted; WhatsApp handoff pending  | 24 November 2026 | dev increment  |
+| Private Gallery and guest photo uploads  | Owner accepted; local R2 verified         | 24 November 2026 | dev increment  |
 
 The application runs locally with a responsive public homepage and illustrative
 wedding-planning content and a responsive signup UI at /signup. Start planning
@@ -1046,6 +1048,85 @@ Owner acceptance did not include a reported retest of the vendor-linking issue.
 **Remaining work** — Recheck whether vendor links persist on expense creation
 and editing after a fresh server start, and verify the other flows listed in
 the Chrome review.
+
+### 24 November 2026 — Manual WhatsApp RSVP reminders
+
+**Status** — Implemented the Stitch desktop dialog and mobile sheet inside
+Invitations & RSVP. Admins and Managers can prepare a reminder for a pending
+guest group with an active invitation. The reminder defaults to English,
+offers Hindi, and keeps both drafts editable. Copy and WhatsApp both include
+the same private invitation link. Groups without a usable number can still
+copy the message. Reminders leave the invitation's delivery and response
+state as-is.
+
+**Verification** — Formatting, lint, type checking, all 439 tests, and the
+webpack production build passed. Local HTTP checks confirmed that the page
+redirects signed-out visitors to login and reminder data requires a session.
+
+**Remaining work** — Review the signed-in flow in a browser, including
+clipboard fallback, mobile layout, and handoff to WhatsApp on a device.
+
+### 24 November 2026 — Private Gallery and guest photo uploads
+
+**Status** — Implemented the team gallery and mobile guest upload states
+from the owner's Stitch designs. Admins and Managers can upload, filter by
+event, view, download, and remove photos. They can open and close guest
+uploads and copy the stable private link when enabled. Guests can select
+photos, add an optional event, track progress, and retry failed uploads.
+Published guest photos appear in the private team gallery. The guest link
+provides upload access only.
+
+**Verification** — Formatting, lint, type checking, all 445 tests, and the
+webpack production build passed. Local HTTP checks confirmed the signed-out
+team routes reject access, an invalid guest link shows the closed page,
+and the public upload endpoint offers no photo-listing method.
+
+### 24 November 2026 — Local R2 simulator for Gallery
+
+**Status** — Gallery can use a loopback Wrangler simulator during local
+development with no hosted credentials. Test photos are stored on the local
+computer.
+
+**Verification** — The local storage smoke test passed browser-style CORS
+preflight, signed PUT, photo verification and copy, signed GET, and deletion
+using a disposable sample image. Both development servers responded to local
+HTTP checks. Formatting, lint, type checking, and all 446 tests passed. The
+storage smoke test runs separately from MongoDB.
+
+**Remaining work** — Verify team and guest uploads in the signed-in local
+Gallery, including closure during an upload. Hosted production storage
+remains a separate setup.
+
+### 24 November 2026 — Gallery upload validation on development reload
+
+**Status** — A browser retry reached MongoDB and failed during photo model
+validation, before an upload URL was issued. The development server now
+recompiles the Gallery photo model when its module reloads so it uses the
+current schema.
+
+**Verification** — A regression test reproduced rejection with the previous
+cached schema and verified that the reloaded model accepts a current team
+upload reservation. The local R2 storage smoke test passed again. The owner
+subsequently reported that the local Gallery was working.
+
+### 24 November 2026 — Gallery stale-tab fixes and release approval
+
+**Status** — The owner accepted the current increment for `dev`. It includes
+private Gallery uploads, local R2 support, manual WhatsApp RSVP reminders,
+and removal of the Wedding Website link from workspace navigation. Gallery
+settings and team upload reservations now compare the wedding ID shown in the
+tab with the wedding resolved from the current session. A mismatch returns
+HTTP 409 before a write or an upload URL can affect a replacement wedding.
+
+**Verification** — The follow-up review cleared the Gallery settings finding.
+Formatting, lint, type checking, all 453 tests, the webpack production build,
+and the local R2 smoke test passed after the team upload fix. Regression tests
+cover stale settings, stale team uploads under General memories, and requests
+with matching wedding IDs.
+
+**Remaining work** — Manually verify the two-tab browser scenarios, full guest
+upload and closure behavior, and the WhatsApp handoff. Hosted production
+storage still needs setup.
 
 ## Maintaining this file
 

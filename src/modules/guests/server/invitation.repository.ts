@@ -22,10 +22,10 @@ function activeEvents(
 ) {
   return { weddingId, _id: { $in: ids }, archivedAt: null };
 }
-export async function getShareToken(weddingId: string, id: string) {
+async function findShareableGuest(weddingId: string, id: string) {
   await ensureGuestStorage();
   const guest = await Guest.findOne({ _id: id, weddingId })
-    .select("invitedEventIds +invitationToken")
+    .select("name phone rsvpStatus invitedEventIds +invitationToken")
     .lean();
   if (!guest?.invitationToken) throw unavailable();
   if (!(await Wedding.exists({ _id: weddingId, deletedAt: null })))
@@ -36,7 +36,20 @@ export async function getShareToken(weddingId: string, id: string) {
       "Choose at least one active event before sharing this invitation.",
       409,
     );
-  return guest.invitationToken;
+  return { ...guest, invitationToken: guest.invitationToken };
+}
+export async function getShareToken(weddingId: string, id: string) {
+  return (await findShareableGuest(weddingId, id)).invitationToken;
+}
+export async function getPendingReminderGuest(weddingId: string, id: string) {
+  const guest = await findShareableGuest(weddingId, id);
+  if (guest.rsvpStatus !== "PENDING")
+    throw new AppError(
+      "RSVP_ALREADY_RECEIVED",
+      "This group has already replied. Refresh the list to see their RSVP.",
+      409,
+    );
+  return guest;
 }
 async function resolveGuest(token: string, session?: ClientSession) {
   const guest = await Guest.findOne({ invitationToken: token })

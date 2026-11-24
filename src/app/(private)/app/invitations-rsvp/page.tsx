@@ -132,7 +132,11 @@ export default async function InvitationsPage({
                   {rsvpLabels[group.rsvpStatus]}
                 </span>
                 {active.length ? (
-                  <ShareInvitation guestId={group.id} name={group.name} />
+                  <ShareInvitation
+                    guestId={group.id}
+                    name={group.name}
+                    canRemind={group.rsvpStatus === "PENDING"}
+                  />
                 ) : (
                   <a
                     href={`/app/guests/${group.id}/edit`}

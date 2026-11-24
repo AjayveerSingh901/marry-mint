@@ -427,11 +427,12 @@ already return here. Accounts without a wedding continue to open creation.
 The shared WorkspaceShell and navigation live alongside their actual wedding
 domain in src/modules/weddings/components. Desktop navigation lists Dashboard,
 Events, Tasks, Guests, Invitations & RSVP, Wedding Team, Vendors, Expenses,
-Wedding Website, Gallery, Live Wedding, Notifications, and Settings. Mobile uses
-a native modal drawer with Escape, focus restoration, and close-on-navigation.
+Gallery, Live Wedding, Notifications, and Settings. The Wedding Website
+placeholder stays in the route allowlist. Mobile uses the same navigation in a
+native modal drawer with Escape, focus restoration, and close-on-navigation.
 Moving to the desktop breakpoint closes an open drawer. Current destinations
 have aria-current. The allowlisted /app/[section] route provides protected Coming
-soon pages for the twelve future features. Unknown sections return NOT_FOUND.
+soon pages for planned features. Unknown sections return NOT_FOUND.
 Every page resolves its session and current wedding membership through the
 existing service. No new feature models, mutations, or aggregate API are introduced.
 
@@ -619,7 +620,17 @@ shared quota. RSVP writes use the same-origin guard, a wedding transaction, and
 an atomic guest revision/capacity check. Identical replies preserve the saved
 timestamp. Organiser cards summarize group statuses and confirmed attendees
 independently of planned capacity. The wedding dashboard also shows the confirmed
-headcount. Email delivery, reminders, deadlines and per-event RSVPs remain deferred.
+headcount. Email delivery, scheduled reminders, deadlines and per-event RSVPs
+remain deferred.
+
+Manual RSVP reminders reuse the authenticated invitation-link endpoint with
+`purpose=reminder`. The lookup requires a pending guest group and an active
+invited event in the signed-in member's wedding. It returns the stable private
+link, editable English and Hindi message templates, and a WhatsApp-ready phone
+number when the saved number can be normalized. Indian mobile numbers can omit
+the country code. Other numbers should include an explicit international prefix.
+The planner copies the message or opens the draft in WhatsApp for manual sending.
+These actions leave the invitation's delivery and RSVP state as-is.
 
 ## Wedding Team invitations
 
@@ -792,6 +803,50 @@ all expenses once. The ledger's vendor filter changes the displayed rows.
 Vendor discovery, restoration, and automated schedules remain outside this
 increment.
 
+## Private wedding gallery
+
+The first Gallery release combines team and guest uploads at the owner's
+request. It uses the documented organiser photo lifecycle for both sources.
+Admins and Managers browse, filter, download, and remove photos from the
+private dashboard. The stable guest token opens an upload-only page with
+the wedding name and active event choices. Guest browsing and QR codes
+are outside this release. Guest uploads default to off. Turning them off
+blocks new guest reservations and confirmations, including confirmation
+from a page that was already open. A previously issued PUT can still
+reach private staging until its ten-minute link expires.
+
+Gallery settings changes and team upload reservations include the wedding ID
+rendered by the dashboard.
+The service compares it with the wedding from the current session and returns
+WEDDING_CHANGED (409) if the tab is stale. The current membership still
+determines write access.
+
+The browser sends JPEG, PNG, or WebP files directly to R2. The limit is
+10 MiB per photo, 20 per batch, and 300 ready photos or live reservations
+per wedding. Guest reservations also have a separate 60-per-wedding
+limit per 15 minutes. Team limits follow the organiser clarification.
+Photo metadata starts pending. Confirmation checks the staged object's
+length, MIME, and format signature and copies the verified version to an
+independent final key. Only ready records appear in team lists. The team
+can see guest uploads after publication on the next gallery load. Removing
+a photo deletes its object and records a hidden tombstone.
+
+Configure R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and
+R2_BUCKET_NAME in the server environment to use uploads. Use a private
+bucket and bucket-scoped read/write credentials. The bucket CORS policy
+must allow PUT with the Content-Type request header from the exact app
+origin. Use a lifecycle rule to expire the staging/ prefix after at least
+two days so it covers the confirmation retry window. Keep final keys
+outside that rule. Ambiguous final copies can still need reconciliation.
+The app can run with storage unconfigured and shows uploads as unavailable.
+
+For development, `R2_LOCAL_SIMULATOR=true` in `.env.local` selects a
+loopback-only Wrangler S3 endpoint. This option only applies to the Next.js
+development server. The simulator's locally scoped test credentials grant
+no hosted access. The smoke test uses disposable keys and exercises the
+same signing, verification, copy, download, and removal adapter as the
+Gallery. Local objects and MongoDB metadata are stored separately.
+
 ## Incremental roadmap
 
 1. Initial runnable scaffold and checks (this milestone).
@@ -801,7 +856,7 @@ increment.
 5. Guests, stable sharing, RSVP, then email delivery/bulk jobs and WhatsApp sharing.
 6. Expenses, saved vendors, and Google Places discovery.
 7. Published wedding website, themes, and YouTube livestream.
-8. Organiser photos, then guest gallery/upload access and QR sharing.
+8. Team and guest photo uploads, then QR sharing and any guest browsing.
 9. Release verification, performance, and deployment.
 
 Apply security, isolation, responsive behavior, errors, and meaningful tests during

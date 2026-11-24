@@ -28,6 +28,10 @@ export const workspaceSections = [
 
 export type WorkspaceSection = (typeof workspaceSections)[number]["slug"];
 
+const navigationSections = workspaceSections.filter(
+  (section) => section.slug !== "wedding-website",
+);
+
 export function WorkspaceNavigation({
   activeSection,
   onNavigate,
@@ -37,7 +41,7 @@ export function WorkspaceNavigation({
 }) {
   return (
     <nav className={styles.navigation} aria-label="Wedding workspace">
-      {workspaceSections.map((section) => (
+      {navigationSections.map((section) => (
         <Link
           key={section.slug}
           href={section.slug === "dashboard" ? "/app" : `/app/${section.slug}`}

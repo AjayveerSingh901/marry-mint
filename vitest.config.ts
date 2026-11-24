@@ -17,7 +17,9 @@ export default defineConfig(({ mode }) => ({
         ? ["src/modules/auth/server/registration.integration.ts"]
         : mode === "database"
           ? ["src/server/db/connection.integration.ts"]
-          : ["src/**/*.test.ts"],
+          : mode === "local-r2"
+            ? ["src/server/storage/r2-local.integration.ts"]
+            : ["src/**/*.test.ts"],
     clearMocks: true,
   },
 }));

@@ -1,0 +1,20 @@
+import {
+  gallerySettings,
+  changeGallerySettings,
+} from "@/modules/gallery/server/gallery.service";
+import { galleryResponse, gallerySession } from "@/modules/gallery/server/http";
+import { readSameOriginJson } from "@/server/http/json-request";
+
+export const runtime = "nodejs";
+
+export function GET() {
+  return galleryResponse(async () => gallerySettings(await gallerySession()));
+}
+export function PATCH(request: Request) {
+  return galleryResponse(async () =>
+    changeGallerySettings(
+      await gallerySession(),
+      await readSameOriginJson(request),
+    ),
+  );
+}

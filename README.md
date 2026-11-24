@@ -53,6 +53,20 @@ Set the correct origin before building for a published environment.
 .env.local is ignored by Git. NEXT_PUBLIC_ settings are public; never use that
 prefix for secrets.
 
+### Local Gallery storage
+
+Set `R2_LOCAL_SIMULATOR=true` in `.env.local`. From the repository root, run
+`npm.cmd run r2:dev` in one terminal and `npm.cmd run dev` in another. Open
+`http://localhost:3000/app/gallery` and sign in with a development account.
+To try the guest link, open it in a private window on the same computer.
+
+Wrangler binds to `127.0.0.1:8787` and keeps photos in the ignored
+`.wrangler/marry-mint-r2` directory. This setup uses a simulated bucket and
+requires no Cloudflare account or payment details. Use sample photos with
+the development database because it stores references to these local files.
+With the simulator running, `npm.cmd run r2:check` tests storage without
+accessing MongoDB.
+
 ### Development database
 
 Set MONGODB_URI to the completed Atlas connection string in .env.local. Include

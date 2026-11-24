@@ -116,3 +116,18 @@ export async function limitGuestRsvp(token: string, now = new Date()) {
   );
   await consume("rsvp-global", 300, 60_000, now, message);
 }
+
+export async function limitPhotoIssuance(
+  weddingId: string,
+  memberId?: string,
+  now = new Date(),
+) {
+  const message = "Too many photo uploads. Try again in a few minutes.";
+  const windowMs = 15 * 60_000;
+  if (memberId) {
+    await consume(`photo-member-${memberId}`, 120, windowMs, now, message);
+    await consume(`photo-team-${weddingId}`, 600, windowMs, now, message);
+  } else {
+    await consume(`photo-guest-${weddingId}`, 60, windowMs, now, message);
+  }
+}

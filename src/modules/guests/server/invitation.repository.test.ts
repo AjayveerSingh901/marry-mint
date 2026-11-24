@@ -4,6 +4,7 @@ import { Event } from "@/modules/events/server/model";
 import { Wedding } from "@/modules/weddings/server/models";
 import {
   checkRsvp,
+  getPendingReminderGuest,
   getShareToken,
   readInvitation,
   saveRsvp,
@@ -91,6 +92,30 @@ it("keeps stable link retrieval inside the planner's wedding and requires an act
   await expect(
     getShareToken(String(weddingId), String(guestId)),
   ).rejects.toMatchObject({ code: "NO_ACTIVE_EVENTS" });
+});
+it("allows reminders only for a pending group with a current invitation in the planner's wedding", async () => {
+  await expect(
+    getPendingReminderGuest(String(weddingId), String(guestId)),
+  ).resolves.toMatchObject({ invitationToken: token });
+  expect(Guest.findOne).toHaveBeenCalledWith({
+    _id: String(guestId),
+    weddingId: String(weddingId),
+  });
+  vi.mocked(Guest.findOne).mockReturnValueOnce(
+    query({ ...guest, rsvpStatus: "ATTENDING" }) as never,
+  );
+  await expect(
+    getPendingReminderGuest(String(weddingId), String(guestId)),
+  ).rejects.toMatchObject({ code: "RSVP_ALREADY_RECEIVED" });
+  vi.mocked(Guest.findOne).mockReturnValueOnce(query(null) as never);
+  await expect(
+    getPendingReminderGuest(String(weddingId), String(guestId)),
+  ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  vi.mocked(Event.exists).mockResolvedValueOnce(null);
+  await expect(
+    getPendingReminderGuest(String(weddingId), String(guestId)),
+  ).rejects.toMatchObject({ code: "NO_ACTIVE_EVENTS" });
+  expect(Guest.updateOne).not.toHaveBeenCalled();
 });
 it("returns only public fields and scopes events by wedding, invited IDs, and archive state", async () => {
   const view = await readInvitation(token);

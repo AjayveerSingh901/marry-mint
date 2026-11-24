@@ -10,9 +10,15 @@ import {
   rsvpInput,
   unavailableInvitation,
 } from "../invitation-contracts";
+import {
+  type ReminderDetails,
+  reminderDrafts,
+  whatsappNumber,
+} from "../reminder";
 import { listGuests } from "./guest.repository";
 import {
   checkRsvp,
+  getPendingReminderGuest,
   getShareToken,
   readInvitation,
   readRsvpSummary,
@@ -44,12 +50,25 @@ export async function getRsvpSummary(session: string | undefined) {
 export async function getGuestInvitationLink(
   session: string | undefined,
   guestId: string,
+  purpose?: "reminder",
 ) {
   const { wedding } = await getPlanningWorkspace(session);
   const id = guestIdSchema.safeParse(guestId);
   if (!id.success) throw new AppError("NOT_FOUND", unavailableInvitation, 404);
+  if (purpose === "reminder") {
+    const guest = await getPendingReminderGuest(wedding.id, id.data);
+    return {
+      url: invitationUrl(guest.invitationToken),
+      name: guest.name,
+      phone: whatsappNumber(guest.phone ?? ""),
+      drafts: reminderDrafts(guest.name, wedding.brideName, wedding.groomName),
+    } satisfies ReminderDetails;
+  }
   const token = await getShareToken(wedding.id, id.data);
-  return { url: new URL(`/invite/${token}`, env.appUrl).toString() };
+  return { url: invitationUrl(token) };
+}
+function invitationUrl(token: string) {
+  return new URL(`/invite/${token}`, env.appUrl).toString();
 }
 function validToken(token: string) {
   if (!invitationToken.safeParse(token).success)
