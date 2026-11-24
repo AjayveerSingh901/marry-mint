@@ -16,6 +16,8 @@
   border-right: 1px solid #eae1d3;
 }
 .page[data-section="tasks"],
+.page[data-section="expenses"],
+.page[data-section="vendors"],
 .page[data-section="guests"],
 .page[data-section="wedding-team"],
 .page[data-section="invitations-rsvp"] {

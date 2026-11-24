@@ -9,6 +9,8 @@ import type { TaskDetails } from "@/modules/tasks/contracts";
 import { UpcomingTasks } from "@/modules/tasks/components/upcoming-tasks";
 import { GuestTotals } from "@/modules/guests/components/guest-summary";
 import type { GuestSummary } from "@/modules/guests/contracts";
+import { ExpenseTotals } from "@/modules/expenses/components/expense-summary";
+import type { ExpenseSummary } from "@/modules/expenses/contracts";
 
 export function WeddingOverview({
   wedding,
@@ -16,12 +18,14 @@ export function WeddingOverview({
   upcomingEvents = [],
   upcomingTasks = [],
   guestSummary = { groups: 0, capacity: 0, confirmed: 0 },
+  expenseSummary,
 }: {
   wedding: WeddingDetails;
   userName?: string;
   upcomingEvents?: EventDetails[];
   upcomingTasks?: TaskDetails[];
   guestSummary?: GuestSummary;
+  expenseSummary?: ExpenseSummary;
 }) {
   const date = new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
@@ -173,6 +177,7 @@ export function WeddingOverview({
           </div>
         </section>
       </div>
+      {expenseSummary && <ExpenseTotals summary={expenseSummary} dashboard />}
       <nav className={styles.quickLinks} aria-label="Planning sections">
         <a href="/app/tasks">
           <WorkspaceIcon name="tasks" />

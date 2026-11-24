@@ -752,6 +752,46 @@ links and sessions bound to the old version are then unusable, including a
 session created by a login racing the reset. Earlier accounts and sessions
 without a stored version use version zero.
 
+## Wedding expenses
+
+The owner selected paid-only tracking on 24 November 2026. The ledger records
+payments and advances already made and shows the same wedding-wide total on
+`/app/expenses` and the dashboard. The homepage's illustrative amounts do not
+define ledger behavior. Budget tracking, payment schedules, receipts, and
+export remain outside the ledger's scope.
+
+Expense amounts use integer paise in INR. The payment date is a calendar date
+represented at UTC midnight in MongoDB and returned as `YYYY-MM-DD`. Date range
+filters are inclusive. The list is ordered by payment date descending, then ID
+descending. Filters affect the ledger rows, while the total and category
+breakdown cover the whole wedding. Expenses are summed from stored records.
+
+Admin and Manager reads and writes resolve the wedding from the session.
+Creation records the current membership and rejects a replaced wedding.
+Mutations use the wedding transaction guard and version checks for edits and
+confirmed hard deletion. New event links must point to an active event in the
+same wedding. An existing archived event can be retained or cleared.
+
+## My Vendors and linked expenses
+
+Admins and Managers maintain a manual vendor directory for their current
+wedding. Each vendor may cover multiple wedding events and store an optional
+agreed price in integer paise. New event links require active events in that
+wedding. Existing links to archived events can be retained or removed.
+
+Each recorded expense may link to one active vendor from the same wedding.
+Archiving a vendor moves it to a read-only directory view. Existing payments
+keep the archived vendor as a reference until the member unlinks or reassigns
+them. Vendor archival and expense changes share the wedding transaction guard,
+so they serialize with each other. Records created before vendor linking
+remain usable with a null vendor.
+
+Agreed prices are reference values. Paid-to-date figures come from summing
+recorded expenses linked to each vendor, and the dashboard continues to sum
+all expenses once. The ledger's vendor filter changes the displayed rows.
+Vendor discovery, restoration, and automated schedules remain outside this
+increment.
+
 ## Incremental roadmap
 
 1. Initial runnable scaffold and checks (this milestone).

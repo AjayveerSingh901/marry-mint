@@ -25,6 +25,10 @@ creator's membership is protected. The owner verified Resend delivery and an
 authenticated Manager join on the private Vercel pilot. Password reset is
 implemented with expiring, single-use links and revocation of existing sessions.
 Live password-reset email testing and automated guest delivery remain upcoming.
+Expenses records paid payments and advances, with same-wedding event links,
+ledger filters, and a shared dashboard total. My Vendors supports creation,
+editing, archival, event links, and optional agreed pricing. Expenses can link
+to active vendors and retain existing links after archival.
 Read docs/PROJECT_STATUS.md for completed milestones and current progress.
 Implementation claims in the supplied design documents do not establish that
 features exist in this checkout. Inspect source and tests before reporting status.

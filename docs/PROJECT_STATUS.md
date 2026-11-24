@@ -1,32 +1,34 @@
 # marry-mint project status
 
-Last updated on 23 November 2026.
+Last updated on 24 November 2026.
 
 ## Progress summary
 
-| Milestone                                | Status                                  | Completed        | Reference      |
-| ---------------------------------------- | --------------------------------------- | ---------------- | -------------- |
-| Project scaffold                         | Complete                                | 15 November 2026 | `3780c77`      |
-| Public homepage UI                       | Complete                                | 16 November 2026 | `07cfd22`      |
-| Homepage auth-page colors and typography | Complete                                | 18 November 2026 | This update    |
-| Database connection preparation          | Complete                                | 16 November 2026 | Working tree   |
-| Signup UI                                | Complete                                | 16 November 2026 | Working tree   |
-| Sign-in UI                               | Complete                                | 17 November 2026 | Working tree   |
-| Account creation and initial sessions    | Complete                                | 17 November 2026 | Working tree   |
-| Login/logout and wedding setup entry     | Complete                                | 17 November 2026 | Working tree   |
-| Wedding creation and ADMIN membership    | Complete; manual flow verified          | 17 November 2026 | This update    |
-| Simple wedding screens, edit/delete      | Complete; manual flow verified          | 17 November 2026 | This update    |
-| Wedding edit replacement protection      | Implemented; automated verification     | 18 November 2026 | This update    |
-| Wedding dashboard and workspace sidebar  | Complete; owner manual test passed      | 18 November 2026 | This update    |
-| Wedding Events                           | Owner accepted; live review pending     | 19 November 2026 | This increment |
-| Wedding Tasks                            | Owner accepted; manual lifecycle passed | 19 November 2026 | This increment |
-| Guest Management                         | Implemented; manual review pending      | 20 November 2026 | This increment |
-| Wedding Team invitations                 | Owner verified delivery and acceptance  | 20 November 2026 | This increment |
-| Wedding Team member management           | Implemented; manual review pending      | 20 November 2026 | This increment |
-| Guest Invitations & RSVP                 | Owner accepted; manual RSVP flow passed | 22 November 2026 | This increment |
-| Private Vercel pilot                     | Owner verified primary flows            | 23 November 2026 | marrymint.site |
-| Password recovery                        | Owner accepted; automated checks passed | 23 November 2026 | This increment |
-| Dashboard task and guest card layout     | Owner accepted; Chrome review passed    | 23 November 2026 | This increment |
+| Milestone                                | Status                                    | Completed        | Reference      |
+| ---------------------------------------- | ----------------------------------------- | ---------------- | -------------- |
+| Project scaffold                         | Complete                                  | 15 November 2026 | `3780c77`      |
+| Public homepage UI                       | Complete                                  | 16 November 2026 | `07cfd22`      |
+| Homepage auth-page colors and typography | Complete                                  | 18 November 2026 | This update    |
+| Database connection preparation          | Complete                                  | 16 November 2026 | Working tree   |
+| Signup UI                                | Complete                                  | 16 November 2026 | Working tree   |
+| Sign-in UI                               | Complete                                  | 17 November 2026 | Working tree   |
+| Account creation and initial sessions    | Complete                                  | 17 November 2026 | Working tree   |
+| Login/logout and wedding setup entry     | Complete                                  | 17 November 2026 | Working tree   |
+| Wedding creation and ADMIN membership    | Complete; manual flow verified            | 17 November 2026 | This update    |
+| Simple wedding screens, edit/delete      | Complete; manual flow verified            | 17 November 2026 | This update    |
+| Wedding edit replacement protection      | Implemented; automated verification       | 18 November 2026 | This update    |
+| Wedding dashboard and workspace sidebar  | Complete; owner manual test passed        | 18 November 2026 | This update    |
+| Wedding Events                           | Owner accepted; live review pending       | 19 November 2026 | This increment |
+| Wedding Tasks                            | Owner accepted; manual lifecycle passed   | 19 November 2026 | This increment |
+| Guest Management                         | Implemented; manual review pending        | 20 November 2026 | This increment |
+| Wedding Team invitations                 | Owner verified delivery and acceptance    | 20 November 2026 | This increment |
+| Wedding Team member management           | Implemented; manual review pending        | 20 November 2026 | This increment |
+| Guest Invitations & RSVP                 | Owner accepted; manual RSVP flow passed   | 22 November 2026 | This increment |
+| Private Vercel pilot                     | Owner verified primary flows              | 23 November 2026 | marrymint.site |
+| Password recovery                        | Owner accepted; automated checks passed   | 23 November 2026 | This increment |
+| Dashboard task and guest card layout     | Owner accepted; Chrome review passed      | 23 November 2026 | This increment |
+| Paid expenses and dashboard total        | Owner accepted; saves and totals verified | 24 November 2026 | dev increment  |
+| My Vendors and expense linking           | Owner accepted; linking retest pending    | 24 November 2026 | dev increment  |
 
 The application runs locally with a responsive public homepage and illustrative
 wedding-planning content and a responsive signup UI at /signup. Start planning
@@ -975,6 +977,75 @@ its own metric tile.
 
 **Verification** — The local dashboard was checked in Chrome at desktop and
 narrow widths. The automated checks and webpack production build passed.
+
+### 24 November 2026 — Paid expenses and dashboard total
+
+**Status** — Implemented locally from the owner's four Stitch designs. Admins
+and Managers can record paid expenses and advances in INR, optionally link an
+event, filter the ledger, edit expenses, and delete them with confirmation.
+Wedding-wide totals appear on the dashboard and the Expenses page. The ledger
+also shows a category breakdown.
+
+**Verification** — Formatting, lint, type checking, all 419 unit tests, and the
+webpack production build passed. Local HTTP checks verified that the ledger and add page redirect
+signed-out visitors, and that the list and summary APIs reject unauthenticated
+requests.
+
+**Remaining work** — Full browser review of the expense lifecycle and live
+write and concurrency verification. The next milestone adds vendor linking.
+
+### 24 November 2026 — My Vendors and expense linking
+
+**Status** — Implemented locally from the owner's five Stitch screens. Admins
+and Managers can add, edit, search, filter, and archive manual vendor records.
+Vendors can store contact details, related events, and an optional agreed
+price. Expenses can link to a vendor, and the ledger can filter by vendor.
+Archived vendors remain visible on existing expenses. The directory and
+vendor editor show paid amounts from linked expenses.
+
+**Verification** — Formatting, lint, type checking, all 427 unit tests, and
+the webpack production build passed. Local HTTP checks confirmed that vendor
+pages redirect signed-out visitors to login and that the vendor APIs return
+401 for unauthenticated requests.
+
+**Remaining work** — Authenticated browser review and live database verification
+of the vendor lifecycle, expense linking, and concurrent archival.
+
+### 24 November 2026 — Chrome review of My Vendors and Expenses
+
+**Status** — Vendor linking failed in the running local app. Selecting an
+active vendor on expense creation and again on edit both saved the expense
+without the link. The editor and ledger showed no linked vendor, the vendor
+filter returned no matching expenses, and the vendor showed ₹0 paid to date.
+The cause has yet to be confirmed on a freshly started server.
+
+**Verification** — In signed-in Chrome on `localhost:3000`, a synthetic vendor
+saved with two existing events and a ₹1,500.25 agreed price. The name edit,
+combined search/category/event filters, and empty search result worked. The
+vendor form rejected missing required fields, invalid email and website input,
+and prices with more than two decimal places. Expenses rejected missing
+required fields, zero, and amounts with more than two decimal places. The
+synthetic expense saved at ₹123.45 and updated to ₹234.56. The ledger and
+dashboard both showed ₹7,70,234.56 after the edit. Category, event, and inclusive
+same-day date filters returned the matching row without changing the wedding
+total. The vendor archive and expense delete dialogs opened and were dismissed.
+
+**Remaining work** — Retest vendor linking after a fresh server start. Verify
+archival, linked-expense retention after archival, confirmed expense deletion,
+Manager access, and concurrent writes. Both synthetic records remain at the
+owner's request.
+
+### 24 November 2026 — Expenses and My Vendors accepted for `dev`
+
+**Status** — The owner accepted the Expenses and My Vendors increment and
+authorized its commit and push to `dev`.
+
+**Verification** — The automated checks and Chrome results are recorded above.
+Owner acceptance did not include a reported retest of the vendor-linking issue.
+
+**Remaining work** — Recheck whether vendor links persist on expense creation
+and editing after a fresh server start, and verify the other flows listed in
+the Chrome review.
 
 ## Maintaining this file
 

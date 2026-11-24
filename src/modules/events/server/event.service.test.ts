@@ -1,4 +1,11 @@
 import { getDashboardView } from "@/modules/weddings/server/dashboard.service";
+vi.mock("@/modules/expenses/server/expense.repository", () => ({
+  expenseSummaryForWedding: vi.fn(async () => ({
+    totalExpensePaise: 0,
+    currency: "INR",
+    byCategory: [],
+  })),
+}));
 vi.mock("@/modules/guests/server/guest.repository", () => ({
   guestSummaryForWedding: vi.fn(async () => ({
     groups: 0,
