@@ -15,14 +15,14 @@ export default async function GalleryPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const view = await teamGalleryView(
-    await gallerySession(),
-    await searchParams,
-  ).catch((error: unknown) => {
-    if (error instanceof AppError && error.code === "VALIDATION_ERROR")
-      redirect("/app/gallery");
-    return eventPageError(error);
-  });
+  const { drive, ...filters } = await searchParams;
+  const view = await teamGalleryView(await gallerySession(), filters).catch(
+    (error: unknown) => {
+      if (error instanceof AppError && error.code === "VALIDATION_ERROR")
+        redirect("/app/gallery");
+      return eventPageError(error);
+    },
+  );
   return (
     <WorkspaceShell
       wedding={view.wedding}
@@ -32,12 +32,16 @@ export default async function GalleryPage({
       <TeamGallery
         key={view.wedding.id}
         weddingId={view.wedding.id}
+        creator={view.wedding.isCreator && view.wedding.role === "ADMIN"}
+        reviewer={view.wedding.role === "ADMIN"}
+        driveResult={typeof drive === "string" ? drive : undefined}
         settings={view.settings}
         events={view.events}
         photos={view.photos.data}
         total={view.photos.total}
         filter={view.filters.eventId}
         cursor={view.filters.cursor}
+        moderation={view.filters.moderation}
         nextCursor={view.photos.pagination.nextCursor}
       />
     </WorkspaceShell>

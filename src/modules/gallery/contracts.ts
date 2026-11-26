@@ -28,13 +28,28 @@ export const confirmPhotoInput = photoInput.extend({
     .max(128)
     .regex(/^staging\/[a-f0-9]{24}\/[a-f0-9-]{36}$/),
 });
-export const gallerySettingsInput = z.strictObject({
+export const gallerySettingsInput = z
+  .strictObject({
+    expectedWeddingId: photoId,
+    guestUploadsEnabled: z.boolean().optional(),
+    guestViewingEnabled: z.boolean().optional(),
+    guestDownloadsEnabled: z.boolean().optional(),
+  })
+  .refine(
+    ({ guestUploadsEnabled, guestViewingEnabled, guestDownloadsEnabled }) =>
+      guestUploadsEnabled !== undefined ||
+      guestViewingEnabled !== undefined ||
+      guestDownloadsEnabled !== undefined,
+  );
+export const moderationStates = ["PENDING", "APPROVED", "REJECTED"] as const;
+export const moderationInput = z.strictObject({
   expectedWeddingId: photoId,
-  guestUploadsEnabled: z.boolean(),
+  decision: z.enum(["APPROVED", "REJECTED"]),
 });
 export const galleryFilter = z.union([photoId, z.literal("other")]);
 export const galleryQuery = z.strictObject({
   eventId: galleryFilter.optional(),
+  moderation: z.enum(moderationStates).optional(),
   cursor: z.string().max(180).optional(),
   limit: z.coerce.number().int().min(1).max(48).default(24),
 });

@@ -1,0 +1,293 @@
+.dashboard {
+  display: grid;
+  gap: 24px;
+  max-width: 1180px;
+}
+
+.heading h1,
+.guestHeading h1,
+.card h2,
+.dialog h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.heading h1 {
+  font-size: clamp(2.15rem, 4vw, 3rem);
+}
+
+.heading p,
+.card p,
+.dialog p {
+  margin-top: 10px;
+  color: #434955;
+  line-height: 1.55;
+}
+
+.columns {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+}
+
+.card,
+.dialog {
+  min-width: 0;
+  border: 1px solid #e2d7c7;
+  border-radius: 14px;
+  background: #fffdfa;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.cardHeading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.card h2,
+.dialog h2 {
+  font-size: 1.6rem;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: #f3ede3;
+  color: var(--color-ocean);
+}
+
+.label {
+  display: block;
+  margin: 0 0 8px;
+  color: #434955;
+  font-size: 0.79rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.card input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #a49785;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #faf7f2;
+  color: var(--color-ink);
+}
+
+.card input[aria-invalid="true"] {
+  border-color: #a52422;
+}
+
+.help,
+.tip {
+  font-size: 0.875rem;
+}
+
+.card .error,
+.dialog .error,
+.message.error {
+  color: #a52422;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 22px;
+}
+
+.secondary {
+  color: var(--color-ocean);
+  background: #f2eee7;
+}
+
+.secondary:hover {
+  background: #e6eefc;
+}
+
+.dashboard button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.player iframe,
+.emptyPlayer {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  border: 0;
+  border-radius: 10px;
+  background: #101923;
+}
+
+.player a {
+  margin-top: 12px;
+}
+
+.emptyPlayer {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px;
+  color: #fffaf3;
+  text-align: center;
+}
+
+.emptyPlayer span {
+  font-size: 0.875rem;
+  color: #e9ddcf;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 650;
+}
+
+.toggle input {
+  appearance: none;
+  flex: 0 0 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #687280;
+  cursor: pointer;
+}
+
+.toggle input::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.toggle input:checked {
+  background: var(--color-ocean);
+}
+
+.toggle input:checked::before {
+  transform: translateX(18px);
+}
+
+.toggle input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.share {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #e2d7c7;
+}
+
+.share .label {
+  margin-bottom: 0;
+}
+
+.tip {
+  padding: 12px;
+  border-radius: 8px;
+  background: #f3ede3;
+}
+
+.message {
+  margin: 0;
+  font-weight: 600;
+}
+
+.dialog {
+  width: min(460px, calc(100% - 32px));
+  margin: auto;
+}
+
+.dialog::backdrop {
+  background: #102a4370;
+}
+
+.dialog .actions {
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+
+.danger {
+  color: #fff;
+  background: #a52422;
+}
+
+.danger:hover {
+  background: #801917;
+}
+
+.guestPage {
+  min-height: 100svh;
+  background: #faf7f2;
+}
+
+.guestHeader {
+  display: flex;
+  justify-content: center;
+  padding: 18px;
+  border-bottom: 1px solid #e2d7c7;
+}
+
+.guestMain {
+  display: grid;
+  gap: clamp(20px, 4vw, 32px);
+  width: min(100% - 32px, 960px);
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 72px) 0;
+  text-align: center;
+}
+
+.guestHeading h1 {
+  font-size: clamp(2.25rem, 6vw, 3.7rem);
+}
+
+.guestHeading time {
+  color: #725b38;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.couple {
+  margin: 8px 0 12px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 5vw, 2.6rem);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.guestPlayer iframe {
+  border: 4px solid #101923;
+  box-shadow: 0 12px 36px #102a4326;
+}
+
+.guestMain .card a {
+  margin-top: 14px;
+}
+
+@media (max-width: 1000px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

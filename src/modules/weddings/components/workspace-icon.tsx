@@ -24,6 +24,8 @@ const paths = {
   celebration:
     "M12 3L3 8v2h18V8z M5 10v10 M9 10v10 M15 10v10 M19 10v10 M3 22h18",
   arrow: "M4 12h16 M14 6l6 6-6 6",
+  edit: "M13.5 6.5l4 4 M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20z",
+  trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 10v6 M14 10v6",
   menu: "M3 6h18 M3 12h18 M3 18h18",
   close: "M5 5l14 14 M19 5L5 19",
 } as const;

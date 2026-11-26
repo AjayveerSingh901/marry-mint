@@ -240,9 +240,11 @@ export function UploadPanel({
         setBusy(false);
         if (completed > 0) {
           setMessage(
-            completed === 1
-              ? "1 photo uploaded."
-              : `${String(completed)} photos uploaded.`,
+            base !== "/api/photos"
+              ? "Photos received. The wedding team will review them before sharing with guests."
+              : completed === 1
+                ? "1 photo uploaded."
+                : `${String(completed)} photos uploaded.`,
           );
           onUploaded?.();
         }

@@ -26,6 +26,9 @@ export default async function PlanningSectionPage({
       item.slug !== "expenses" &&
       item.slug !== "vendors" &&
       item.slug !== "gallery" &&
+      item.slug !== "settings" &&
+      item.slug !== "live-wedding" &&
+      item.slug !== "notifications" &&
       item.slug !== "guests" &&
       item.slug !== "wedding-team" &&
       item.slug !== "invitations-rsvp",

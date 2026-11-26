@@ -28,6 +28,35 @@ export function galleryClosed() {
   );
 }
 
+export async function getGuestGallery(token: string) {
+  if (!galleryTokenSchema.safeParse(token).success) throw galleryClosed();
+  await ensureGalleryStorage();
+  const wedding = await Wedding.findOne({
+    deletedAt: null,
+    "gallery.isEnabled": true,
+    "gallery.token": token,
+    $or: [
+      { "gallery.guestUploadsEnabled": true },
+      { "gallery.guestViewingEnabled": true },
+    ],
+  })
+    .select(
+      "title brideName groomName gallery.guestUploadsEnabled gallery.guestViewingEnabled gallery.guestDownloadsEnabled",
+    )
+    .lean();
+  if (!wedding) throw galleryClosed();
+  return {
+    id: String(wedding._id),
+    name: wedding.title || [wedding.brideName, wedding.groomName].join(" & "),
+    uploads: Boolean(wedding.gallery?.guestUploadsEnabled),
+    viewing: Boolean(wedding.gallery?.guestViewingEnabled),
+    downloads: Boolean(
+      wedding.gallery?.guestViewingEnabled &&
+      wedding.gallery.guestDownloadsEnabled,
+    ),
+  };
+}
+
 export async function getGuestUploadWedding(token: string) {
   if (!galleryTokenSchema.safeParse(token).success) throw galleryClosed();
   await ensureGalleryStorage();

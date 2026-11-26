@@ -39,10 +39,24 @@ const weddingSchema = new Schema(
       theme: { type: String, default: "CLASSIC" },
       isPublished: { type: Boolean, default: false },
     },
+    livestream: {
+      youtubeUrl: { type: String, default: null },
+      isEnabled: { type: Boolean, default: false },
+      token: { type: String, select: false },
+    },
     gallery: {
       token: { type: String, required: true, select: false },
       isEnabled: { type: Boolean, default: false },
       guestUploadsEnabled: { type: Boolean, default: false },
+      guestViewingEnabled: { type: Boolean, default: false },
+      guestDownloadsEnabled: { type: Boolean, default: false },
+      drive: {
+        folderId: String,
+        stagingFolderId: String,
+        subject: String,
+        refresh: { type: String, select: false },
+        connected: { type: Boolean, default: false },
+      },
     },
     createdByUserId: {
       type: Schema.Types.ObjectId,
@@ -54,6 +68,7 @@ const weddingSchema = new Schema(
   { timestamps: true, collection: "weddings" },
 );
 weddingSchema.index({ "website.slug": 1 }, { unique: true });
+weddingSchema.index({ "livestream.token": 1 }, { unique: true, sparse: true });
 weddingSchema.index({ "gallery.token": 1 }, { unique: true });
 
 const membershipSchema = new Schema(
@@ -78,9 +93,14 @@ membershipSchema.index({ weddingId: 1, userId: 1 }, { unique: true });
 
 type WeddingRecord = InferSchemaType<typeof weddingSchema>;
 type MembershipRecord = InferSchemaType<typeof membershipSchema>;
+const development = process.env.NODE_ENV === "development";
 export const Wedding: Model<WeddingRecord> =
-  (mongoose.models.MarryMintWedding as Model<WeddingRecord> | undefined) ??
-  mongoose.model("MarryMintWedding", weddingSchema);
+  (development
+    ? undefined
+    : (mongoose.models.MarryMintWedding as Model<WeddingRecord> | undefined)) ??
+  mongoose.model("MarryMintWedding", weddingSchema, undefined, {
+    overwriteModels: development,
+  });
 export const WeddingMembership: Model<MembershipRecord> =
   (mongoose.models.MarryMintWeddingMembership as
     Model<MembershipRecord> | undefined) ??

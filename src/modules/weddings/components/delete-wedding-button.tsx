@@ -2,6 +2,8 @@
 
 import { useId, useRef, useState } from "react";
 import styles from "./wedding.module.css";
+import { WorkspaceIcon } from "./workspace-icon";
+import workspaceStyles from "./workspace.module.css";
 
 export function DeleteWeddingButton({ weddingId }: { weddingId: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -49,14 +51,18 @@ export function DeleteWeddingButton({ weddingId }: { weddingId: string }) {
     <>
       <button
         type="button"
-        className={styles.deleteButton}
+        className={workspaceStyles.weddingAction}
+        data-variant="danger"
         onClick={() => {
           setMessage("");
           dialog.current?.showModal();
           cancelButton.current?.focus();
         }}
       >
-        Delete wedding
+        <span className={workspaceStyles.weddingActionIcon}>
+          <WorkspaceIcon name="trash" />
+        </span>
+        <span>Delete wedding</span>
       </button>
       <dialog
         ref={dialog}

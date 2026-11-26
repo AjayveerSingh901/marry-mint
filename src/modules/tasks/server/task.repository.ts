@@ -4,6 +4,7 @@ import { Event } from "@/modules/events/server/model";
 import { Wedding, WeddingMembership } from "@/modules/weddings/server/models";
 import { AppError } from "@/server/http/errors";
 import type { TaskDetails, TaskFilters, TaskInput } from "../contracts";
+import { taskIsOverdue } from "../dates";
 import { Task, type TaskRecord } from "./model";
 import { ensureTaskStorage } from "./storage";
 
@@ -128,6 +129,31 @@ export async function upcomingTasksForWedding(weddingId: string) {
     .limit(3)
     .lean();
   return withEvents(weddingId, records);
+}
+export async function overdueTasksForWedding(
+  weddingId: string,
+  timeZone: string,
+  now = new Date(),
+) {
+  await ensureTaskStorage();
+  const candidates = await Task.find({
+    weddingId,
+    status: "TODO",
+    dueDate: { $lt: now },
+  })
+    .sort({ dueDate: 1, _id: 1 })
+    .lean();
+  // An instant earlier today still belongs to the current wedding calendar day.
+  return withEvents(
+    weddingId,
+    candidates.filter((task) =>
+      taskIsOverdue(
+        { status: task.status, dueDate: task.dueDate?.toISOString() ?? null },
+        timeZone,
+        now,
+      ),
+    ),
+  );
 }
 export async function findTaskForWedding(weddingId: string, taskId: string) {
   await ensureTaskStorage();

@@ -48,6 +48,27 @@
   align-items: center;
   background: #f4efe6;
 }
+.driveHeading,
+.driveFilters {
+  grid-column: 1 / -1;
+}
+.driveHeading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+}
+.driveFilters {
+  padding-top: 14px;
+  border-top: 1px solid #e2d6c5;
+}
+.unavailableDriveButton {
+  border: 1px solid #c9bfaf;
+  background: #eee8dd;
+  color: #635a4c;
+  cursor: not-allowed;
+}
 .toggle {
   display: inline-flex;
   min-height: 44px;
@@ -82,6 +103,41 @@
 }
 .guestLink {
   grid-column: 1 / -1;
+}
+.permissionControls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.approvedGallery {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  border-top: 1px solid #e8ddcf;
+  padding-top: 20px;
+}
+.approvedGallery h2 {
+  font: 400 27px/1.15 var(--font-serif);
+  color: #00408b;
+}
+.guestPhoto {
+  overflow: hidden;
+  border: 1px solid #e8ddcf;
+  border-radius: 13px;
+  background: #fff;
+}
+.guestPhoto .photoInfo a {
+  justify-self: start;
+  padding-inline: 8px;
+}
+.photoInfo .badge[data-review="APPROVED"] {
+  background: #e5efe6;
+  color: #244c31;
+}
+.photoInfo .badge[data-review="REJECTED"] {
+  background: #eee8e1;
+  color: #3f4651;
 }
 .guestLink input,
 .field select {

@@ -424,17 +424,40 @@ The protected /app entry shows saved couple, date, optional clock time, location
 wedding details, and countdown. Signup/login and successful wedding creation
 already return here. Accounts without a wedding continue to open creation.
 
+The 26 November Stitch redesign places the saved date, time, venue, and
+countdown in a welcome panel. The first upcoming event is featured and other
+events remain linked in chronological order. On phones, the celebrations
+appear before the compact wedding details. The planning cards use existing
+task, guest, and paid expense data. The shared desktop sidebar starts with
+the existing brand and navigation.
+
 The shared WorkspaceShell and navigation live alongside their actual wedding
 domain in src/modules/weddings/components. Desktop navigation lists Dashboard,
 Events, Tasks, Guests, Invitations & RSVP, Wedding Team, Vendors, Expenses,
-Gallery, Live Wedding, Notifications, and Settings. The Wedding Website
-placeholder stays in the route allowlist. Mobile uses the same navigation in a
+Gallery, Live Wedding, and Settings. The shared desktop and mobile top bar
+places Notifications beside Home. The Wedding Website placeholder stays in
+the route allowlist. Mobile uses the sidebar destinations in a
 native modal drawer with Escape, focus restoration, and close-on-navigation.
 Moving to the desktop breakpoint closes an open drawer. Current destinations
 have aria-current. The allowlisted /app/[section] route provides protected Coming
 soon pages for planned features. Unknown sections return NOT_FOUND.
 Every page resolves its session and current wedding membership through the
 existing service. No new feature models, mutations, or aggregate API are introduced.
+
+The protected Settings page at `/app/settings` uses the current wedding
+workspace to show saved names, date, and location. Admins can open the
+existing wedding edit form. Both roles can open Wedding Team and Gallery,
+where the existing server authorization rules apply. Settings adds no
+persistence or API endpoints.
+
+Notifications at `/app/notifications` shows items that currently need attention.
+Admins and Managers see overdue incomplete tasks from their wedding, ordered by
+due date. A task becomes overdue after its due date passes in the wedding's
+saved time zone. Only Admins receive the count of finished guest uploads awaiting
+moderation. The page reads existing task and gallery records through a
+server-rendered service and links to the existing edit and review screens.
+This increment implements a current-work view within the PRD's boundary on
+persistent notification inboxes and push notifications.
 
 The countdown compares calendar dates in the saved wedding time zone using UTC
 day arithmetic, including leap days and daylight-saving changes. It is calculated
@@ -847,6 +870,54 @@ no hosted access. The smoke test uses disposable keys and exercises the
 same signing, verification, copy, download, and removal adapter as the
 Gallery. Local objects and MongoDB metadata are stored separately.
 
+## Creator-owned Drive and guest photo review
+
+This increment adds a storage option and supersedes the earlier upload-only
+guest Gallery scope. The wedding's stored creator, who must still be an Admin,
+controls connection and guest access. Other Admins and Managers can view and
+download team media. Admins can approve and reject photos. Rejection keeps the
+photo private. Existing records without a review decision are pending.
+
+Guest upload and viewing switches are independent. Guest viewing queries and
+image requests require READY and APPROVED in the token's wedding. The download
+endpoint additionally checks the download switch. Viewable images can still be
+saved by a browser. Guest responses omit contributor details, storage keys,
+and Drive credentials.
+
+Drive uses an OAuth web client with openid and drive.file scopes, PKCE, and an
+encrypted short-lived intent tied to the creator's Marry Mint session. The
+encrypted refresh token is excluded from ordinary projections. Reconnect
+requires the same Google account. The app creates a private wedding folder and
+a staging subfolder. A server-issued Google resumable upload URL receives the
+binary. Confirmation checks file metadata and magic bytes before publishing.
+Drive previews and downloads require a fresh application authorization check.
+
+R2 remains available for weddings without a Drive connection. Existing R2
+objects stay with R2 after connecting Drive. Disconnecting pauses new Drive
+uploads and stops access to Drive media through Marry Mint until reconnected.
+The creator's files stay in Drive. Google may still accept bytes at previously
+issued upload URLs. These remain private and need a fresh application
+confirmation to appear in the Gallery. Abandoned Drive uploads can require
+manual cleanup.
+
+## Live Wedding
+
+The PRD puts the YouTube player on the published wedding website. The owner
+approved a standalone guest page for this increment. Admins and Managers use
+`/app/live-wedding` and authenticated GET/PATCH requests to
+`/api/wedding/livestream` to manage the current wedding's one YouTube link.
+The server validates supported HTTPS YouTube URL formats and saves a canonical
+watch URL. It checks the displayed wedding ID and current membership before
+writing inside the existing wedding transaction.
+
+The wedding record stores one randomly generated guest token. It stays stable
+when the team changes the video or pauses and resumes guest viewing. The
+uncached, non-indexed `/live/[token]` page serves the embed only for active
+weddings with guest viewing enabled and a valid saved link. It shows a generic
+unavailable state otherwise. The player request sends the site origin to
+YouTube without the token path. Pausing the page affects subsequent requests.
+YouTube controls existing playback, direct links, and embed availability.
+
 ## Incremental roadmap
 
 1. Initial runnable scaffold and checks (this milestone).
@@ -855,7 +926,8 @@ Gallery. Local objects and MongoDB metadata are stored separately.
 4. Events, then Tasks.
 5. Guests, stable sharing, RSVP, then email delivery/bulk jobs and WhatsApp sharing.
 6. Expenses, saved vendors, and Google Places discovery.
-7. Published wedding website, themes, and YouTube livestream.
+7. Published wedding website and themes. The standalone YouTube livestream
+   flow is implemented separately from website publication.
 8. Team and guest photo uploads, then QR sharing and any guest browsing.
 9. Release verification, performance, and deployment.
 

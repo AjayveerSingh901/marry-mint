@@ -9,6 +9,7 @@ import {
   findTaskForWedding,
   insertTask,
   listTasksForWedding,
+  overdueTasksForWedding,
   replaceTask,
   upcomingTasksForWedding,
 } from "./task.repository";
@@ -125,6 +126,30 @@ it("selects three nearest incomplete dated tasks including overdue work", async 
   });
   expect(chain.sort).toHaveBeenCalledWith({ dueDate: 1, _id: 1 });
   expect(chain.limit).toHaveBeenCalledWith(3);
+});
+it("finds overdue incomplete tasks for the wedding and excludes deadlines from today", async () => {
+  const currentTime = new Date("2030-02-13T19:30:00Z");
+  const yesterday = new Date("2030-02-12T18:30:00Z");
+  const today = new Date("2030-02-13T18:30:00Z");
+  const chain = query([
+    { ...record, dueDate: yesterday },
+    { ...record, dueDate: today },
+  ]);
+  vi.mocked(Task.find).mockReturnValue(chain as never);
+
+  const tasks = await overdueTasksForWedding(
+    actor.weddingId,
+    "Asia/Kolkata",
+    currentTime,
+  );
+
+  expect(Task.find).toHaveBeenCalledWith({
+    weddingId: actor.weddingId,
+    status: "TODO",
+    dueDate: { $lt: currentTime },
+  });
+  expect(chain.sort).toHaveBeenCalledWith({ dueDate: 1, _id: 1 });
+  expect(tasks.map((task) => task.dueDate)).toEqual([yesterday.toISOString()]);
 });
 it("validates new event links inside the parent-locked transaction", async () => {
   await insertTask(actor, { title: "Task", eventId }, now);

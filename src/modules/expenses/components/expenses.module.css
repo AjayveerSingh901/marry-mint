@@ -66,15 +66,31 @@
   overflow-wrap: anywhere;
 }
 .dashboardTotals {
-  margin-top: 24px;
-  background: #fdfaf7;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  padding: clamp(18px, 2.5vw, 26px);
+  border-color: #e6dbcb;
+  background: #fffdfa;
+}
+.dashboardTotals h2 {
+  color: #102a43;
+  font: 500 1.5rem/1.25 var(--font-serif);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.dashboardTotals h2 svg {
+  color: #805e2c;
+}
+.dashboardTotals .breakdown ul {
+  grid-template-columns: minmax(0, 1fr);
 }
 .dashboardTotals .totalValue {
   font-size: clamp(28px, 3.5vw, 38px);
 }
 .dashboardTotals > a {
   justify-self: start;
+  align-self: end;
 }
 .breakdown {
   min-width: 0;

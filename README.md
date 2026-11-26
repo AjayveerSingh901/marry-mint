@@ -67,6 +67,22 @@ the development database because it stores references to these local files.
 With the simulator running, `npm.cmd run r2:check` tests storage without
 accessing MongoDB.
 
+### Google Drive for Gallery
+
+Enable the Google Drive API in your Google Cloud project and create an OAuth
+web application. Register the app origin followed by
+`/api/gallery/drive/callback` as an authorized redirect URI. For local
+development, use `http://localhost:3000/api/gallery/drive/callback`.
+If the OAuth app is in testing mode, add the wedding creator's Google account
+as a test user.
+
+Set `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, and
+`GOOGLE_DRIVE_ENCRYPTION_KEY` in the server environment. Use a separate
+random 32-byte hex value for the encryption key and keep it private.
+Restart the development server, sign in as the wedding creator, and use
+**Connect Google Drive** in Gallery. Google OAuth apps in testing may require
+the creator to reconnect when the test refresh token expires.
+
 ### Development database
 
 Set MONGODB_URI to the completed Atlas connection string in .env.local. Include

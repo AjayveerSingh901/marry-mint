@@ -390,27 +390,63 @@
   margin-top: 10px;
 }
 .upcoming {
+  display: grid;
+  gap: 10px;
   list-style: none;
   padding: 0;
   margin: 0;
 }
-.upcoming li {
-  padding: 18px 0;
-  border-bottom: 1px solid #e3dac9;
+.upcoming a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid #e6d8c2;
+  border-radius: 10px;
+  background: #f5eee3;
+  color: #0057b8;
   overflow-wrap: anywhere;
 }
-.upcoming li:last-child {
-  border: 0;
+.upcoming a:hover {
+  border-color: #809dbe;
 }
-.upcoming a {
-  font: 400 23px/1.3 var(--font-serif);
-  color: #0057b8;
+.upcoming a > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.eventPreview {
+  min-width: 0;
+}
+.eventPreview h3 {
+  font: 500 1.25rem/1.25 var(--font-serif);
+}
+.upcoming li:first-child h3 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+.eventDateTile,
+.nextCelebration {
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: #6a4b21;
+  background: #f8ebd7;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.eventDateTile {
+  flex: 0 0 44px;
+  text-align: center;
+}
+.nextCelebration {
+  display: inline-block;
+  margin-bottom: 7px;
+  background: #dceaff;
+  color: #00408b;
 }
 .upcoming p {
-  font-size: 12px;
+  font-size: 13px;
   color: #434955;
-  line-height: 1.8;
-  margin-top: 8px;
+  line-height: 1.5;
+  margin-top: 4px;
 }
 @media (max-width: 1000px) {
   .eventCard {

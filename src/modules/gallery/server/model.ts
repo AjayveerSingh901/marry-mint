@@ -1,6 +1,6 @@
 import "server-only";
 import mongoose, { type InferSchemaType, type Model, Schema } from "mongoose";
-import { maxPhotoBytes, photoTypes } from "../contracts";
+import { maxPhotoBytes, moderationStates, photoTypes } from "../contracts";
 
 const photoSchema = new Schema(
   {
@@ -19,6 +19,8 @@ const photoSchema = new Schema(
     },
     uploadKey: { type: String, required: true, unique: true },
     objectKey: { type: String, required: true, unique: true },
+    driveFileId: { type: String, default: null },
+    moderation: { type: String, enum: moderationStates, default: "PENDING" },
     status: {
       type: String,
       enum: ["PENDING", "READY", "DELETED"],
@@ -29,6 +31,13 @@ const photoSchema = new Schema(
   { collection: "photos", timestamps: true },
 );
 photoSchema.index({ weddingId: 1, status: 1, createdAt: -1, _id: -1 });
+photoSchema.index({
+  weddingId: 1,
+  status: 1,
+  moderation: 1,
+  createdAt: -1,
+  _id: -1,
+});
 photoSchema.index({
   weddingId: 1,
   status: 1,

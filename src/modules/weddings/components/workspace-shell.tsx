@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import { SignoutButton } from "@/modules/auth/components/signout-button";
 import type { WeddingDetails } from "../contracts";
+import { WorkspaceIcon } from "./workspace-icon";
 import { WorkspaceMobileMenu } from "./workspace-mobile-menu";
 import {
   WorkspaceNavigation,
@@ -31,23 +33,35 @@ export function WorkspaceShell({
         <div className={styles.sidebarBrand}>
           <Brand />
         </div>
-        <div className={styles.weddingSummary}>
-          <p>Your wedding</p>
-          <strong>{weddingTitle}</strong>
-          <span>{wedding.location.formattedAddress}</span>
-        </div>
         <WorkspaceNavigation activeSection={activeSection} />
       </aside>
       <div className={styles.workspace}>
         <header className={styles.topbar}>
           <div className={styles.topbarTitle}>
             <WorkspaceMobileMenu activeSection={activeSection} />
+            <span className={styles.topbarEmblem}>
+              <WorkspaceIcon name="heart" />
+            </span>
             <strong>{weddingTitle}</strong>
           </div>
           <div className={styles.accountActions}>
-            <a className={styles.homeLink} href="/">
-              Home
-            </a>
+            <nav className={styles.topbarLinks} aria-label="Quick navigation">
+              <a className={styles.homeLink} href="/">
+                Home
+              </a>
+              <Link
+                href="/app/notifications"
+                prefetch={false}
+                className={styles.notificationsLink}
+                aria-label="Notifications"
+                title="Notifications"
+                aria-current={
+                  activeSection === "notifications" ? "page" : undefined
+                }
+              >
+                <WorkspaceIcon name="notifications" />
+              </Link>
+            </nav>
             <SignoutButton />
             <span
               role="img"

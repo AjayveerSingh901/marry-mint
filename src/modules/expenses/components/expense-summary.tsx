@@ -22,7 +22,8 @@ export function ExpenseTotals({
     >
       <div>
         <h2 id="total-wedding-expense">
-          <WorkspaceIcon name="expenses" /> Total wedding expense
+          <WorkspaceIcon name="expenses" />{" "}
+          {dashboard ? "Paid expenses" : "Total wedding expense"}
         </h2>
         <p className={styles.totalValue}>
           {formatINR(summary.totalExpensePaise)}

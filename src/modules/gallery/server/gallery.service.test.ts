@@ -3,7 +3,13 @@ import { Wedding, WeddingMembership } from "@/modules/weddings/server/models";
 import { lockPlanningWedding } from "@/modules/weddings/server/planning-write";
 import { getPlanningWorkspace } from "@/modules/weddings/server/workspace-access";
 import { signPhotoUpload } from "@/server/storage/r2";
-import { changeGallerySettings, reservePhoto } from "./gallery.service";
+import {
+  changeGallerySettings,
+  countPendingGuestPhotos,
+  guestPhotoMedia,
+  moderatePhoto,
+  reservePhoto,
+} from "./gallery.service";
 import { Photo } from "./model";
 import { ensureGalleryStorage } from "./storage";
 
@@ -38,8 +44,19 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getPlanningWorkspace).mockResolvedValue({
     user: { id: userId },
-    wedding: { id: currentWeddingId, role: "ADMIN" },
+    wedding: { id: currentWeddingId, role: "ADMIN", isCreator: true },
   } as never);
+});
+
+it("counts only ready guest photos awaiting review for the current wedding", async () => {
+  const count = vi.spyOn(Photo, "countDocuments").mockResolvedValue(4);
+  await expect(countPendingGuestPhotos(currentWeddingId)).resolves.toBe(4);
+  expect(count).toHaveBeenCalledWith({
+    weddingId: currentWeddingId,
+    status: "READY",
+    uploaderType: "GUEST",
+    moderation: { $in: ["PENDING", null] },
+  });
 });
 
 it("rejects settings from a replacement wedding's old tab before opening a write transaction", async () => {
@@ -76,13 +93,15 @@ it("updates settings under the existing wedding lock when the ID matches", async
   const update = vi
     .spyOn(Wedding, "updateOne")
     .mockResolvedValue({ matchedCount: 1 } as never);
-  vi.spyOn(Wedding, "findOne").mockReturnValue({
+  const galleryQuery = {
+    session: () => galleryQuery,
     select: () => ({
       lean: async () => ({
         gallery: { isEnabled: false, guestUploadsEnabled: false },
       }),
     }),
-  } as never);
+  };
+  vi.spyOn(Wedding, "findOne").mockReturnValue(galleryQuery as never);
 
   await expect(
     changeGallerySettings("session", {
@@ -101,6 +120,8 @@ it("updates settings under the existing wedding lock when the ID matches", async
       $set: {
         "gallery.isEnabled": false,
         "gallery.guestUploadsEnabled": false,
+        "gallery.guestViewingEnabled": false,
+        "gallery.guestDownloadsEnabled": false,
       },
     },
     { session },
@@ -144,6 +165,12 @@ it("reserves and signs a General memories upload for the matching wedding", asyn
     },
   } as never);
   vi.mocked(lockPlanningWedding).mockResolvedValue(membershipId as never);
+  vi.spyOn(Wedding, "findOne").mockReturnValue({
+    select: () => ({ lean: async () => null }),
+  } as never);
+  vi.spyOn(Wedding, "exists").mockReturnValue({
+    session: async () => ({ _id: currentWeddingId }),
+  } as never);
   vi.spyOn(WeddingMembership, "findOne").mockReturnValue({
     select: () => ({ lean: async () => ({ _id: membershipId }) }),
   } as never);
@@ -180,4 +207,66 @@ it("reserves and signs a General memories upload for the matching wedding", asyn
     result.objectKey,
     expect.objectContaining(info),
   );
+});
+
+it("requires creator identity even for another Admin changing guest access", async () => {
+  vi.mocked(getPlanningWorkspace).mockResolvedValue({
+    user: { id: userId },
+    wedding: { id: currentWeddingId, role: "ADMIN", isCreator: false },
+  } as never);
+  await expect(
+    changeGallerySettings("session", {
+      expectedWeddingId: currentWeddingId,
+      guestViewingEnabled: true,
+    }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  expect(ensureGalleryStorage).not.toHaveBeenCalled();
+});
+
+it("rejects a Manager's attempt to approve a photo", async () => {
+  vi.mocked(getPlanningWorkspace).mockResolvedValue({
+    user: { id: userId },
+    wedding: { id: currentWeddingId, role: "MANAGER", isCreator: false },
+  } as never);
+  await expect(
+    moderatePhoto("session", userId, {
+      expectedWeddingId: currentWeddingId,
+      decision: "APPROVED",
+    }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  expect(ensureGalleryStorage).not.toHaveBeenCalled();
+});
+
+it("only selects ready approved media in the token's wedding and blocks disabled downloads", async () => {
+  vi.spyOn(Wedding, "findOne").mockReturnValue({
+    select: () => ({
+      lean: async () => ({
+        _id: currentWeddingId,
+        brideName: "Ananya",
+        groomName: "Kabir",
+        gallery: {
+          guestViewingEnabled: true,
+          guestDownloadsEnabled: false,
+          guestUploadsEnabled: false,
+        },
+      }),
+    }),
+  } as never);
+  const findPhoto = vi
+    .spyOn(Photo, "findOne")
+    .mockReturnValue({ lean: async () => null } as never);
+  const token = "g".repeat(43);
+  await expect(guestPhotoMedia(token, userId, true)).rejects.toMatchObject({
+    code: "NOT_FOUND",
+  });
+  expect(findPhoto).not.toHaveBeenCalled();
+  await expect(guestPhotoMedia(token, userId, false)).rejects.toMatchObject({
+    code: "NOT_FOUND",
+  });
+  expect(findPhoto).toHaveBeenCalledWith({
+    _id: userId,
+    weddingId: currentWeddingId,
+    status: "READY",
+    moderation: "APPROVED",
+  });
 });

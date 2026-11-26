@@ -61,6 +61,44 @@ it("supports older weddings without a saved time", () => {
   expect(html).toContain("To be decided");
 });
 
+it("features the first upcoming event while keeping later events and planning destinations available", () => {
+  const first = {
+    id: "b".repeat(24),
+    version: 0,
+    name: "Engagement",
+    startsAt: "2027-02-12T04:30:00Z",
+    venueName: "Courtyard",
+    dressCode: "Traditional",
+    archivedAt: null,
+  };
+  const second = {
+    ...first,
+    id: "c".repeat(24),
+    name: "Haldi",
+    startsAt: "2027-02-13T04:30:00Z",
+  };
+  const html = renderToStaticMarkup(
+    createElement(WeddingOverview, {
+      wedding,
+      upcomingEvents: [first, second],
+      expenseSummary: {
+        totalExpensePaise: 125000,
+        currency: "INR",
+        byCategory: [],
+      },
+    }),
+  );
+
+  expect(html).toMatch(/Next celebration<\/span><h3>Engagement<\/h3>/);
+  expect(html.match(/Next celebration/g)).toHaveLength(1);
+  expect(html).toContain("Courtyard");
+  expect(html).toContain("Traditional");
+  expect(html).toContain(`href="/app/events/${second.id}/edit"`);
+  for (const path of ["/app/tasks", "/app/guests", "/app/expenses"]) {
+    expect(html).toContain(`href="${path}"`);
+  }
+});
+
 it.each([
   ["2027-02-14T12:00:00Z", "Today’s the day!"],
   ["2027-02-15T12:00:00Z", "day since your wedding"],

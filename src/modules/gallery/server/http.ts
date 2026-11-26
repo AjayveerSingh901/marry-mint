@@ -20,11 +20,15 @@ export async function galleryResponse(
 ) {
   try {
     const result = await action();
+    if (result instanceof Response) return result;
     return list
       ? Response.json(result, { headers })
       : dataResponse(result, { headers });
   } catch (error) {
-    if (error instanceof AppError && error.code === "PHOTO_STORAGE_UNAVAILABLE")
+    if (
+      error instanceof AppError &&
+      ["PHOTO_STORAGE_UNAVAILABLE", "DRIVE_UNAVAILABLE"].includes(error.code)
+    )
       return Response.json(
         { error: { code: error.code, message: error.message } },
         { status: 503, headers },

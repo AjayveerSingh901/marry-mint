@@ -30,14 +30,14 @@ it("rejects unknown destinations without loading wedding data", async () => {
 
 it("requires a current session and wedding on direct section visits", async () => {
   vi.mocked(getWeddingWorkspace).mockResolvedValueOnce(null);
-  await expect(PlanningSectionPage(props("settings"))).rejects.toThrow(
+  await expect(PlanningSectionPage(props("wedding-website"))).rejects.toThrow(
     "redirect:/login",
   );
   vi.mocked(getWeddingWorkspace).mockResolvedValueOnce({
     user: { name: "Ananya" },
     wedding: null,
   } as never);
-  await expect(PlanningSectionPage(props("settings"))).rejects.toThrow(
+  await expect(PlanningSectionPage(props("wedding-website"))).rejects.toThrow(
     "redirect:/app/wedding/new",
   );
 });
@@ -51,6 +51,9 @@ it.each(
       item.slug !== "expenses" &&
       item.slug !== "vendors" &&
       item.slug !== "gallery" &&
+      item.slug !== "settings" &&
+      item.slug !== "live-wedding" &&
+      item.slug !== "notifications" &&
       item.slug !== "guests" &&
       item.slug !== "wedding-team" &&
       item.slug !== "invitations-rsvp",

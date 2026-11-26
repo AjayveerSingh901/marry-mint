@@ -1,36 +1,41 @@
 # marry-mint project status
 
-Last updated on 24 November 2026.
+Last updated on 26 November 2026.
 
 ## Progress summary
 
-| Milestone                                | Status                                    | Completed        | Reference      |
-| ---------------------------------------- | ----------------------------------------- | ---------------- | -------------- |
-| Project scaffold                         | Complete                                  | 15 November 2026 | `3780c77`      |
-| Public homepage UI                       | Complete                                  | 16 November 2026 | `07cfd22`      |
-| Homepage auth-page colors and typography | Complete                                  | 18 November 2026 | This update    |
-| Database connection preparation          | Complete                                  | 16 November 2026 | Working tree   |
-| Signup UI                                | Complete                                  | 16 November 2026 | Working tree   |
-| Sign-in UI                               | Complete                                  | 17 November 2026 | Working tree   |
-| Account creation and initial sessions    | Complete                                  | 17 November 2026 | Working tree   |
-| Login/logout and wedding setup entry     | Complete                                  | 17 November 2026 | Working tree   |
-| Wedding creation and ADMIN membership    | Complete; manual flow verified            | 17 November 2026 | This update    |
-| Simple wedding screens, edit/delete      | Complete; manual flow verified            | 17 November 2026 | This update    |
-| Wedding edit replacement protection      | Implemented; automated verification       | 18 November 2026 | This update    |
-| Wedding dashboard and workspace sidebar  | Complete; owner manual test passed        | 18 November 2026 | This update    |
-| Wedding Events                           | Owner accepted; live review pending       | 19 November 2026 | This increment |
-| Wedding Tasks                            | Owner accepted; manual lifecycle passed   | 19 November 2026 | This increment |
-| Guest Management                         | Implemented; manual review pending        | 20 November 2026 | This increment |
-| Wedding Team invitations                 | Owner verified delivery and acceptance    | 20 November 2026 | This increment |
-| Wedding Team member management           | Implemented; manual review pending        | 20 November 2026 | This increment |
-| Guest Invitations & RSVP                 | Owner accepted; manual RSVP flow passed   | 22 November 2026 | This increment |
-| Private Vercel pilot                     | Owner verified primary flows              | 23 November 2026 | marrymint.site |
-| Password recovery                        | Owner accepted; automated checks passed   | 23 November 2026 | This increment |
-| Dashboard task and guest card layout     | Owner accepted; Chrome review passed      | 23 November 2026 | This increment |
-| Paid expenses and dashboard total        | Owner accepted; saves and totals verified | 24 November 2026 | dev increment  |
-| My Vendors and expense linking           | Owner accepted; linking retest pending    | 24 November 2026 | dev increment  |
-| Manual WhatsApp RSVP reminders           | Owner accepted; WhatsApp handoff pending  | 24 November 2026 | dev increment  |
-| Private Gallery and guest photo uploads  | Owner accepted; local R2 verified         | 24 November 2026 | dev increment  |
+| Milestone                                | Status                                        | Completed        | Reference      |
+| ---------------------------------------- | --------------------------------------------- | ---------------- | -------------- |
+| Project scaffold                         | Complete                                      | 15 November 2026 | `3780c77`      |
+| Public homepage UI                       | Complete                                      | 16 November 2026 | `07cfd22`      |
+| Homepage auth-page colors and typography | Complete                                      | 18 November 2026 | This update    |
+| Database connection preparation          | Complete                                      | 16 November 2026 | Working tree   |
+| Signup UI                                | Complete                                      | 16 November 2026 | Working tree   |
+| Sign-in UI                               | Complete                                      | 17 November 2026 | Working tree   |
+| Account creation and initial sessions    | Complete                                      | 17 November 2026 | Working tree   |
+| Login/logout and wedding setup entry     | Complete                                      | 17 November 2026 | Working tree   |
+| Wedding creation and ADMIN membership    | Complete; manual flow verified                | 17 November 2026 | This update    |
+| Simple wedding screens, edit/delete      | Complete; manual flow verified                | 17 November 2026 | This update    |
+| Wedding edit replacement protection      | Implemented; automated verification           | 18 November 2026 | This update    |
+| Wedding dashboard and workspace sidebar  | Complete; owner manual test passed            | 18 November 2026 | This update    |
+| Wedding Events                           | Owner accepted; live review pending           | 19 November 2026 | This increment |
+| Wedding Tasks                            | Owner accepted; manual lifecycle passed       | 19 November 2026 | This increment |
+| Guest Management                         | Implemented; manual review pending            | 20 November 2026 | This increment |
+| Wedding Team invitations                 | Owner verified delivery and acceptance        | 20 November 2026 | This increment |
+| Wedding Team member management           | Implemented; manual review pending            | 20 November 2026 | This increment |
+| Guest Invitations & RSVP                 | Owner accepted; manual RSVP flow passed       | 22 November 2026 | This increment |
+| Private Vercel pilot                     | Owner verified primary flows                  | 23 November 2026 | marrymint.site |
+| Password recovery                        | Owner accepted; automated checks passed       | 23 November 2026 | This increment |
+| Dashboard task and guest card layout     | Owner accepted; Chrome review passed          | 23 November 2026 | This increment |
+| Paid expenses and dashboard total        | Owner accepted; saves and totals verified     | 24 November 2026 | dev increment  |
+| My Vendors and expense linking           | Owner accepted; linking retest pending        | 24 November 2026 | dev increment  |
+| Manual WhatsApp RSVP reminders           | Owner accepted; WhatsApp handoff pending      | 24 November 2026 | dev increment  |
+| Private Gallery and guest photo uploads  | Owner accepted; local R2 verified             | 24 November 2026 | dev increment  |
+| Creator Drive and guest photo review     | Owner accepted increment; live Drive pending  | 25 November 2026 | dev increment  |
+| Wedding workspace Settings               | Admin Chrome review passed                    | 25 November 2026 | dev increment  |
+| Live Wedding and guest Watch Live        | Link replacement verified in Chrome           | 25 November 2026 | dev increment  |
+| Notifications and Needs attention        | Owner accepted increment; live review pending | 26 November 2026 | dev increment  |
+| Wedding dashboard redesign               | Owner accepted increment                      | 26 November 2026 | dev increment  |
 
 The application runs locally with a responsive public homepage and illustrative
 wedding-planning content and a responsive signup UI at /signup. Start planning
@@ -54,7 +59,11 @@ Management adds guest groups, event selection, and dashboard capacity totals.
 Wedding Team adds a roster, invitation sending, acceptance, and revocation, plus
 Admin-only role changes and membership removal.
 Invitations & RSVP adds private guest links, whole-invitation replies, and
-attendance totals. The other seven future sections show Coming soon pages.
+attendance totals. Settings shows the saved wedding details and links to the
+existing Wedding Team and Gallery controls. Notifications shows overdue tasks
+to the wedding team and pending guest photo counts to Admins.
+Live Wedding gives the team a YouTube preview and one shareable Watch Live link
+per wedding.
 Manual Chrome task checks passed validation, creation, editing, completion,
 reopening, filters, dashboard updates, optional clearing, and confirmed deletion.
 Manual Chrome checks passed dashboard/section navigation, phone drawer behavior,
@@ -1127,6 +1136,148 @@ with matching wedding IDs.
 **Remaining work** — Manually verify the two-tab browser scenarios, full guest
 upload and closure behavior, and the WhatsApp handoff. Hosted production
 storage still needs setup.
+
+### 25 November 2026 — Google Drive Gallery and guest photo review
+
+**Status** — Implemented the Stitch team moderation and mobile guest Gallery
+designs. The creator manages Drive and guest access. Admins review photos,
+and Admins and Managers can view and download the private team collection.
+Guests can submit photos for review and see approved photos when viewing is
+enabled. Guest downloads require their own setting.
+
+**Verification** — Formatting, lint, type checking, all 458 tests, and the
+webpack production build passed. Offline tests covered upload session creation,
+credential encryption, and photo access checks. Local HTTP checks rejected
+signed-out team media access, invalid guest links, and an unsolicited Drive
+callback. No Google OAuth settings were present in the local environment.
+
+**Remaining work** — Configure a Google OAuth web client and verify a live
+creator connection, direct Drive upload, moderation, and guest viewing and
+download in a browser. Existing R2 photos stay at their original storage location.
+
+### 25 November 2026 — Wedding workspace Settings
+
+**Status** — Implemented a protected Settings page in the workspace sidebar.
+It displays saved wedding details, links Admins to the existing wedding edit
+form, and gives Admins and Managers links to Wedding Team and Gallery. Each
+destination continues to enforce its existing permissions.
+
+**Verification** — Formatting, lint, type checking, all 460 tests, and the
+webpack production build passed. Tests cover signed-out and no-wedding
+redirects, saved details, and the Admin-only edit link. A signed-out local
+request to Settings returned a redirect to login.
+
+**Remaining work** — Review the layout and links in a signed-in browser.
+Notifications and live Google Drive setup are separate increments.
+
+### 25 November 2026 — Live Wedding and guest Watch Live
+
+**Status** — Implemented the desktop and mobile Stitch layouts for the team
+dashboard and account-free guest page. Admins and Managers can save, replace, or
+remove one YouTube URL per wedding. Guest viewing starts off and can be enabled
+or paused. When enabled, the dashboard exposes the stable guest link for copying
+or manual WhatsApp sharing. The guest page shows the YouTube player and a fallback
+link when viewing is available.
+
+**Verification** — Formatting, lint, type checking, all 472 tests, and the
+webpack production build passed. Local HTTP checks confirmed the signed-out
+dashboard redirect, API rejection, and the unavailable guest screen with no
+player and no-store/noindex headers.
+
+The owner reproduced a Replace link submission bug in Chrome. The fix was
+verified in headless Chrome with a mocked endpoint. Mouse and keyboard
+activation opened the field without sending a request, and saving the edited
+URL sent one update.
+
+**Remaining work** — Verify the signed-in save, playback, sharing, pause, and
+removal flows with a real embeddable YouTube livestream in a browser.
+
+### 25 November 2026 — Chrome review of Live Wedding and Settings
+
+**Status** — Link replacement failed in the local Live Wedding page.
+Activating Replace link by mouse or keyboard briefly entered edit mode and
+then re-saved the existing URL. The field became read-only again before a
+new URL could be entered.
+
+**Verification** — In signed-in Chrome on `localhost:3000`, Live Wedding
+rejected a non-YouTube URL and saved a `youtu.be` URL as a canonical watch
+URL that persisted after reload. The team preview loaded the YouTube embed.
+YouTube reported that the selected recording was unavailable, and the page
+offered a direct fallback link. Guest viewing remained off. An invalid guest
+URL showed the unavailable message without a player. The Remove livestream
+confirmation dialog opened. As an Admin, Settings showed the saved wedding
+details and its three links opened the wedding editor, Wedding Team, and
+Gallery. Gallery reported that Google Drive was unconfigured.
+
+**Remaining work** — Verify playback with an active embeddable stream,
+successful link replacement, confirmed removal, and guest viewing, sharing,
+and pausing. Manager Settings and the live Drive workflow remain unverified.
+
+### 25 November 2026 — Live Wedding replacement regression retest
+
+**Status** — The Replace link fix passed in signed-in Chrome on
+`localhost:3000`. Clicking the button or activating it with Enter or Space
+opened the editable URL field and kept Save link disabled until it changed.
+
+**Verification** — An invalid replacement showed a validation message, and
+Cancel discarded an unsaved edit. Saving a valid replacement updated the
+preview and the canonical URL persisted after reload. A second replacement
+using the keyboard restored the original test URL, which also persisted after
+reload. Guest viewing stayed off. All 13 focused livestream tests passed.
+
+**Remaining work** — Playback and the guest viewing, sharing, and pause
+flows remain outside this retest.
+
+### 26 November 2026 — Notifications and Needs attention
+
+**Status** — Adapted the Admin, Manager, and all-caught-up Stitch designs into
+the responsive Notifications page. It reads overdue incomplete tasks in due
+date order and counts ready guest uploads awaiting review for Admins. Actions
+open the existing task editor and pending Gallery review view.
+
+**Verification** — Formatting, lint, type checking, all 476 tests, and the
+webpack production build passed. Tests cover the wedding-date cutoff, query
+scoping, and Admin-only photo counts. A signed-out localhost request
+redirected to login.
+
+**Remaining work** — Verify the signed-in desktop and mobile flows with live
+wedding data.
+
+### 26 November 2026 — Wedding dashboard redesign
+
+**Status** — Applied the desktop and mobile Stitch redesigns. The dashboard
+includes a patterned welcome panel, prominent countdown, featured next
+celebration, compact wedding details, and task, guest, and paid expense cards.
+It uses existing data and navigation. Admin and creator permissions continue
+to control the edit and delete actions.
+
+**Verification** — Formatting, lint, type checking, all 477 tests, and the
+webpack production build passed. An isolated Chrome check used sample data
+at 320 px and 1120 px and confirmed card order and no horizontal overflow.
+
+**Remaining work** — Review the signed-in desktop and mobile layout with the
+owner's wedding data.
+
+### 26 November 2026 — Workspace and Gallery refinements approved for dev
+
+**Status** — The owner approved committing and pushing the current increment.
+It includes the dashboard redesign, Settings, Live Wedding and the guest watch
+page, Notifications, and creator Drive and guest photo review.
+
+Moved Notifications beside Home, placed Live Wedding directly below Gallery,
+and removed the sidebar wedding summary. The dashboard uses one cream palette
+for upcoming celebrations and shows the logo panel above the wedding quote.
+Edit and Delete wedding use matching compact controls with their existing
+permissions. The creator's Gallery card groups the review filters with the
+Drive connection control and displays a disabled Connect button during setup.
+
+**Verification** — The latest full checks passed formatting, lint, type
+checking, 481 tests, and the webpack production build. The focused workspace
+shell test and repository lint were rerun after review.
+
+**Remaining work** — Configure the Google OAuth client ID and secret and verify
+the live Drive flow. Confirm signed-in Notifications behavior with both roles
+and verify guest playback against an embeddable YouTube livestream.
 
 ## Maintaining this file
 
