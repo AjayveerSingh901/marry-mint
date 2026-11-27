@@ -1,9 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { legalEmail, legalLinks } from "@/components/legal-links";
 import {
   faqs,
   features,
+  homepageWhatsAppUrl,
+  instagramHandle,
   navigation,
   photoStories,
   workflows,
@@ -344,8 +347,90 @@ export function HomepageFooter() {
             ))}
           </nav>
         </div>
+        <nav className="footer-connect" aria-label="Contact and sharing">
+          <a href={`mailto:${legalEmail}`}>
+            <svg
+              className="footer-connect-icon footer-connect-mail"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m4 7 8 6 8-6" />
+            </svg>
+            <span>
+              Contact us
+              <small>{legalEmail}</small>
+            </span>
+          </a>
+          <a
+            href={`https://www.instagram.com/${instagramHandle}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              className="footer-connect-icon footer-connect-instagram"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle
+                cx="17.4"
+                cy="6.7"
+                r="1"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+            <span>
+              Instagram
+              <small>@{instagramHandle}</small>
+            </span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a
+            href={homepageWhatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              className="footer-connect-icon footer-connect-whatsapp"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 11.8a9 9 0 0 1-13.3 8L3 21l1.3-4.6A9 9 0 1 1 21 11.8Z" />
+              <path
+                fill="currentColor"
+                stroke="none"
+                d="M9.1 7c-.3 0-.7.1-.9.4-.5.5-.7 1.1-.7 1.7 0 2.3 3.1 5.9 5.9 6.8 1.1.4 2.2.3 2.9-.4.4-.4.6-1.1.5-1.5-.1-.2-1.4-.8-2-1.1-.3-.1-.5-.1-.6.1l-.7.8c-.1.1-.2.1-.4 0-1.2-.5-2.4-1.6-2.9-2.6-.1-.2-.1-.3.1-.5l.5-.6c.2-.2.2-.4.1-.6l-.8-1.9c-.1-.4-.4-.6-.7-.6Z"
+              />
+            </svg>
+            <span>Share on WhatsApp</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
         <div className="footer-bottom">
           <p>Made for weddings. Built around family.</p>
+          <nav className="footer-legal" aria-label="Legal">
+            {Object.values(legalLinks).map(({ href, label }) => (
+              <Link key={href} href={href}>
+                {label}
+              </Link>
+            ))}
+          </nav>
           <p>© {new Date().getFullYear()} Marry Mint</p>
         </div>
       </div>

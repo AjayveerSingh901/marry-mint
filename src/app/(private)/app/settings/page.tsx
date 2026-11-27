@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { legalLinks } from "@/components/legal-links";
 import { SESSION_COOKIE } from "@/modules/auth/server/session";
 import { WorkspaceShell } from "@/modules/weddings/components/workspace-shell";
 import { getWeddingWorkspace } from "@/modules/weddings/server/wedding.service";
@@ -102,6 +103,31 @@ export default async function SettingsPage() {
               Open Gallery
             </a>
           </div>
+        </section>
+
+        <section className={styles.card} aria-labelledby="settings-legal">
+          <h2 id="settings-legal">Legal</h2>
+          <p>Review the terms and privacy policy for Marry Mint.</p>
+          <ul className={styles.legalLinks}>
+            <li>
+              <a href={legalLinks.terms.href}>
+                <span>
+                  <strong>{legalLinks.terms.label}</strong>
+                  <small>Workspace rules and acceptable use</small>
+                </span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a href={legalLinks.privacy.href}>
+                <span>
+                  <strong>{legalLinks.privacy.label}</strong>
+                  <small>Guest data, photos, and deletion</small>
+                </span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </li>
+          </ul>
         </section>
       </div>
     </WorkspaceShell>

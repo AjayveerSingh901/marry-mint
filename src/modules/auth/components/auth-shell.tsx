@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import { ComingSoonButton } from "@/components/coming-soon-button";
+import { legalLinks } from "@/components/legal-links";
 import { SignupEditorial } from "./signup-editorial";
 import styles from "./signup.module.css";
 
@@ -37,18 +38,11 @@ export function AuthShell({
         <div className={styles.footerInner}>
           <p>© {new Date().getFullYear()} Marry Mint. All rights reserved.</p>
           <div className={styles.footerLinks}>
-            <ComingSoonButton
-              className={styles.textButton}
-              feature="Editorial Privacy"
-            >
-              Editorial Privacy
-            </ComingSoonButton>
-            <ComingSoonButton
-              className={styles.textButton}
-              feature="Client Terms"
-            >
-              Client Terms
-            </ComingSoonButton>
+            {Object.values(legalLinks).map(({ href, label }) => (
+              <a key={href} className={styles.textButton} href={href}>
+                {label}
+              </a>
+            ))}
             <ComingSoonButton
               className={styles.textButton}
               feature="Concierge Support"

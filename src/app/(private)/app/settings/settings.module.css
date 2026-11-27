@@ -70,3 +70,33 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+.legalLinks {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legalLinks a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid #e2d7c7;
+  border-radius: 0.6rem;
+  background: #f5efe5;
+  color: var(--color-ocean);
+}
+
+.legalLinks a:hover {
+  background: #eef4ff;
+}
+
+.legalLinks small {
+  display: block;
+  color: #434955;
+}

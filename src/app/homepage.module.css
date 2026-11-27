@@ -92,6 +92,76 @@
   border-color: #0057b8;
 }
 
+.page :global(.footer-connect) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.page :global(.footer-connect a) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #e3dac9;
+  border-radius: 0.75rem;
+  background: #fcfaf6;
+  color: #0057b8;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.page :global(.footer-connect a:hover) {
+  border-color: #a9c2e4;
+  background: #eef4ff;
+}
+
+.page :global(.footer-connect-icon) {
+  width: 2.375rem;
+  height: 2.375rem;
+  padding: 0.45rem;
+  border-radius: 0.55rem;
+}
+
+.page :global(.footer-connect-mail) {
+  background: #e4efff;
+  color: #0057b8;
+}
+
+.page :global(.footer-connect-instagram) {
+  background: #f8e7f1;
+  color: #a02368;
+}
+
+.page :global(.footer-connect-whatsapp) {
+  background: #e1f2e8;
+  color: #13734a;
+}
+
+.page :global(.footer-connect small) {
+  display: block;
+  color: #434955;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.page :global(.footer-legal) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.page :global(.footer-legal a) {
+  color: #0057b8;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .page :global(.hero-description),
 .page :global(.hero-benefits span),
 .page :global(.desktop-navigation a),

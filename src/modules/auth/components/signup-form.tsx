@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { legalLinks } from "@/components/legal-links";
 import { signupSchema, authErrorSchema } from "../contracts";
 import { authSuccessPath, useInviteAuthLink } from "./invite-continuation";
 import styles from "./signup.module.css";
@@ -230,6 +231,15 @@ export function SignupForm() {
               </p>
             )}
           </div>
+          <p className={styles.legalNotice}>
+            Before creating an account, review the{" "}
+            <Link href={legalLinks.terms.href}>{legalLinks.terms.label}</Link>
+            {" and "}
+            <Link href={legalLinks.privacy.href}>
+              {legalLinks.privacy.label}
+            </Link>
+            .
+          </p>
           <button
             type="submit"
             className={styles.submitButton}

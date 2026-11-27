@@ -520,6 +520,18 @@
   gap: 28px;
   flex-wrap: wrap;
 }
+
+.legalNotice {
+  color: #434955;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+}
+
+.legalNotice a {
+  color: var(--color-ocean);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .textButton {
   min-height: 32px;
 }

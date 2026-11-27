@@ -38,6 +38,13 @@ no separate backend service. The scaffold does not implement these later feature
 - A matching working sign-in page at /login with email/password validation and password
   visibility. Both pages use AuthShell for their shared header, homepage link,
   ceremonial panel, footer, and responsive styling. Account links connect the pages.
+- The public /terms and /privacy routes render static legal documents with a
+  shared Server Component. Home, auth, and workspace Settings link to the same
+  routes. Signup links are informational and do not record consent or change
+  registration behavior.
+- The homepage footer links to the shared contact email and the official
+  Instagram profile. Its WhatsApp link prefills a message with the canonical
+  public homepage URL and leaves recipient selection and sending to the visitor.
 - Stitch wedding imagery in public/homepage and licensed, self-hosted Newsreader
   and DM Sans fonts in src/app/fonts. Runtime and builds require no Stitch credentials.
 - Application origin validation with a local default and no required secrets.

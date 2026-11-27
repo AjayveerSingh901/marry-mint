@@ -48,4 +48,17 @@ describe("homepage session-aware navigation", () => {
     expect(getSessionUser).toHaveBeenCalledWith(undefined);
     expect(html).toContain("Sign in");
   });
+
+  it("offers contact, Instagram, and WhatsApp sharing for the public homepage", async () => {
+    vi.mocked(getSessionUser).mockResolvedValue(null);
+    const html = renderToStaticMarkup(await Home());
+
+    expect(html).toContain('href="mailto:marrymint.site@gmail.com"');
+    expect(html).toContain('href="https://www.instagram.com/marrymint.site/"');
+    const whatsappHref = html.match(/href="(https:\/\/wa\.me\/\?text=[^"]+)"/);
+    expect(whatsappHref).not.toBeNull();
+    expect(new URL(whatsappHref?.[1] ?? "").searchParams.get("text")).toBe(
+      "Check out Marry Mint, a shared space to plan your wedding with family. https://marrymint.site/",
+    );
+  });
 });

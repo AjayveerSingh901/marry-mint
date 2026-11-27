@@ -5,6 +5,11 @@ export const navigation = [
   { label: "FAQ", href: "#faq" },
 ] as const;
 
+export const instagramHandle = "marrymint.site";
+const homepageShareMessage =
+  "Check out Marry Mint, a shared space to plan your wedding with family. https://marrymint.site/";
+export const homepageWhatsAppUrl = `https://wa.me/?text=${encodeURIComponent(homepageShareMessage)}`;
+
 type SampleEvent = {
   name: string;
   day: string;

@@ -1,6 +1,6 @@
 # marry-mint project status
 
-Last updated on 26 November 2026.
+Last updated on 27 November 2026.
 
 ## Progress summary
 
@@ -31,11 +31,13 @@ Last updated on 26 November 2026.
 | My Vendors and expense linking           | Owner accepted; linking retest pending        | 24 November 2026 | dev increment  |
 | Manual WhatsApp RSVP reminders           | Owner accepted; WhatsApp handoff pending      | 24 November 2026 | dev increment  |
 | Private Gallery and guest photo uploads  | Owner accepted; local R2 verified             | 24 November 2026 | dev increment  |
-| Creator Drive and guest photo review     | Owner accepted increment; live Drive pending  | 25 November 2026 | dev increment  |
+| Creator Drive and guest photo review     | Owner confirmed local upload and review       | 25 November 2026 | dev increment  |
 | Wedding workspace Settings               | Admin Chrome review passed                    | 25 November 2026 | dev increment  |
 | Live Wedding and guest Watch Live        | Link replacement verified in Chrome           | 25 November 2026 | dev increment  |
 | Notifications and Needs attention        | Owner accepted increment; live review pending | 26 November 2026 | dev increment  |
 | Wedding dashboard redesign               | Owner accepted increment                      | 26 November 2026 | dev increment  |
+| Terms & Conditions and Privacy Policy    | Owner approved copy; draft label removed      | 27 November 2026 | This increment |
+| Homepage contact and social links        | Owner accepted; local rendering verified      | 27 November 2026 | This increment |
 
 The application runs locally with a responsive public homepage and illustrative
 wedding-planning content and a responsive signup UI at /signup. Start planning
@@ -1278,6 +1280,69 @@ shell test and repository lint were rerun after review.
 **Remaining work** — Configure the Google OAuth client ID and secret and verify
 the live Drive flow. Confirm signed-in Notifications behavior with both roles
 and verify guest playback against an embeddable YouTube livestream.
+
+### 26 November 2026 — Workspace release on Vercel
+
+**Status** — The Vercel project shows commit `666fd9a` as the ready production
+deployment for `marrymint.site`.
+
+**Verification** — Vercel listed the custom domain on the production deployment.
+Signed-out HTTP requests to Health, Notifications, and Watch Live redirected
+to Vercel, consistent with the pilot's deployment protection.
+
+Signed-in Chrome checks loaded the dashboard with saved wedding data, Settings
+with the Admin edit link, and Notifications with its all-caught-up state.
+Live Wedding showed no stream configured and guest viewing disabled. With
+Vercel access, an invalid Watch Live URL displayed the unavailable message.
+
+**Remaining work** — Verify production guest playback with a configured,
+embeddable YouTube stream. The pilot's Vercel sign-in gate still applies to
+guest URLs.
+
+### 26 November 2026 — Local Google Drive connection
+
+**Status** — The owner reported that the local Google Drive connection worked
+after configuring the OAuth web client. The earlier Google sign-in attempt
+returned `403 access_denied` while the consent screen was in Testing.
+
+**Verification** — The local app loaded the OAuth configuration and opened
+Google's account chooser. The owner confirmed the connection after retrying
+with the test-user configuration and reported that a sample photo uploaded
+through the local Gallery appeared in the private wedding folder in Drive.
+The owner subsequently reported that the local guest upload, Admin approval,
+and guest viewing check worked.
+
+**Remaining work** — Configure production Drive and repeat the upload and
+approval check on `marrymint.site`.
+
+### 27 November 2026 — Terms & Conditions and Privacy Policy
+
+**Status** — Implemented responsive legal pages based on the desktop and mobile
+Stitch screens. Both documents are linked from the homepage footer, signup,
+the shared auth footer, and the workspace Settings Legal card. The documents
+describe guest data, RSVP responses, Google Drive and R2 storage, and existing
+removal behavior. After the owner approved the copy, the draft label and draft-only
+noindex metadata were removed. The pages are accessible without sign-in.
+
+**Verification** — Formatting, lint, type checking, all 481 tests, and the
+webpack production build passed. Local production HTTP checks returned 200 for
+both legal pages, verified their contents links and the homepage and signup
+links, and confirmed that signed-out Settings still redirects to login.
+
+**Remaining work** — Decide on retention and account deletion procedures.
+Desktop and mobile browser verification by Codex remains pending.
+
+### 27 November 2026 — Homepage contact and social links
+
+**Status** — Added the official email address, Instagram profile, and a WhatsApp
+share link to the public homepage footer, each with a matching icon. The WhatsApp
+message always contains the public Marry Mint homepage URL. The owner approved
+the footer and icons for commit and push.
+
+**Verification** — Formatting, lint, type checking, all 482 tests, and the
+webpack production build passed. A local production HTTP check verified that
+all three icons and link destinations render, including the prefilled WhatsApp
+message. External app handoff was not exercised.
 
 ## Maintaining this file
 
