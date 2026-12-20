@@ -1,6 +1,18 @@
 # marry-mint project status
 
-Last updated on 27 November 2026.
+New to this checkout? Start with the [repository guide](README.md) and the
+[current feature inventory](#current-feature-inventory). Each milestone's
+remaining work reflects its delivery date. Later milestones may resolve it.
+
+Last updated on 20 December 2026 (documentation reconciliation).
+
+Reviewed implementation baseline: commit `f893aa5` on `dev`. The milestones
+below record actual implementation and verification through 27 November 2026.
+The latest production deployment documented as verified is `666fd9a`
+(26 November 2026); the current live deployment and provider configuration
+were not rechecked during this documentation review.
+The last recorded feature verification included formatting, lint, type checking,
+482 tests, and a webpack production build on 27 November 2026.
 
 ## Progress summary
 
@@ -39,43 +51,40 @@ Last updated on 27 November 2026.
 | Terms & Conditions and Privacy Policy    | Owner approved copy; draft label removed      | 27 November 2026 | This increment |
 | Homepage contact and social links        | Owner accepted; local rendering verified      | 27 November 2026 | This increment |
 
-The application runs locally with a responsive public homepage and illustrative
-wedding-planning content and a responsive signup UI at /signup. Start planning
-opens signup, while Sign in opens the working /login page. Signup and login create
-database sessions and open the protected wedding setup entry at /app. Sign out
-invalidates the current session and opens /login.
-Manual Chrome checks verified signup validation, account creation, duplicate-email
-rejection, and session persistence across refresh on localhost.
-Server-only Mongoose connection infrastructure is implemented. The live Atlas
-connection, database-user authentication, ping, and connection reuse checks pass.
-Wedding creation and ADMIN membership are implemented with a saved wedding
-workspace with compact, image-free details and editing/deletion. Accounts without
-a wedding open creation directly. Manual Chrome verification passed creation,
-editing, optional time clearing, persistence across refresh/login, and confirmed
-deletion. Broader authorization review remains pending.
-The wedding dashboard now includes saved wedding cards, a calendar countdown,
-upcoming events, and all thirteen sidebar destinations. Events now supports
-creation, editing, and archival. Tasks supports creation, editing, completion,
-reopening, confirmed deletion, and upcoming dashboard deadlines. Guest
-Management adds guest groups, event selection, and dashboard capacity totals.
-Wedding Team adds a roster, invitation sending, acceptance, and revocation, plus
-Admin-only role changes and membership removal.
-Invitations & RSVP adds private guest links, whole-invitation replies, and
-attendance totals. Settings shows the saved wedding details and links to the
-existing Wedding Team and Gallery controls. Notifications shows overdue tasks
-to the wedding team and pending guest photo counts to Admins.
-Live Wedding gives the team a YouTube preview and one shareable Watch Live link
-per wedding.
-Manual Chrome task checks passed validation, creation, editing, completion,
-reopening, filters, dashboard updates, optional clearing, and confirmed deletion.
-Manual Chrome checks passed dashboard/section navigation, phone drawer behavior,
-and sampled signed-out access guards.
-The owner confirmed that manual testing passed on 18 November 2026 and approved
-committing and pushing this increment to dev.
-Password reset, automated guest invitation delivery, and reminders are upcoming.
+## Current feature inventory
 
-The [application architecture](APP_ARCHITECTURE.md) records technical decisions,
-implementation boundaries, unresolved design questions, and the proposed roadmap.
+| Area                    | Implemented scope                                                    | Remaining work or verification                                                                   |
+| ----------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Homepage and legal      | Session-aware homepage, contact/social links, Terms and Privacy      | Legal retention and account deletion procedures; external application handoff and browser review |
+| Authentication          | Signup, login/logout, seven-day sessions, expiring password reset    | Live password-reset email delivery                                                               |
+| Wedding and dashboard   | Wedding creation, editing and creator archival; countdown and cards  | Broader authorization, concurrency and rollback review; signed-in redesigned layout retest       |
+| Events and Tasks        | Event CRUD/archive; task CRUD, completion and date-only deadlines    | Remaining live event review                                                                      |
+| Guests and RSVPs        | One private link per group, selected events, one editable group RSVP | Automated guest invitation and email reminder delivery; manual WhatsApp handoff retest           |
+| Wedding Team            | Resend invitations, matching-account join, Admin membership controls | Broader membership and concurrency review                                                        |
+| Expenses and Vendors    | Paid-only ledger, dashboard total, manual vendor directory and links | Linked-expense retest and vendor discovery                                                       |
+| Private Gallery         | R2 or creator Drive, guest link/settings, uploads and photo review   | Hosted storage and production Drive workflow; QR sharing; broader upload/closure checks          |
+| Live Wedding            | YouTube link management and guest Watch Live                         | Playback with embeddable stream; guest sharing, pause and removal retest                         |
+| Notifications, Settings | Overdue tasks, Admin photo review count, wedding settings links      | Signed-in role-specific Notifications and Manager Settings verification                          |
+| Wedding Website         | Protected Coming soon page; hidden from navigation                   | Published website and themes                                                                     |
+
+The public homepage uses illustrative sample content. The protected workspace
+reads persisted wedding data. Events use Indian Standard Time with UTC storage;
+task and expense calendar dates follow the documented date-only rules.
+
+## Where to resume
+
+- Use the implemented routes and domain modules for the next owner-approved task.
+  Inspect the relevant service, repository, model, contracts, and tests first.
+- Review production access and provider configuration before claiming release
+  readiness. The owner verified team invitation email and an authenticated
+  Manager join on the pilot, as well as local Drive upload and guest photo review.
+  Hosted Drive/R2, password-reset delivery, and guest livestream playback need
+  their own verification.
+- Run credential-free checks for code changes. Run dedicated live database and
+  storage tests only when requested using the documented test configuration.
+- The [application architecture](APP_ARCHITECTURE.md) records implementation
+  boundaries, approved decisions and unresolved design questions. The original
+  PRD, system, database and API documents retain the intended product scope.
 
 ## Completed milestones
 

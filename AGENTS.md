@@ -1,37 +1,42 @@
 # marry-mint development guidance
 
-## Project status
+## Start here (including when switching AI models)
 
-This is a fresh build. The scaffold, public homepage UI, database connection
-preparation, signup/sign-in UI, account creation with initial sessions, working
-login/logout, and the protected wedding setup entry are complete.
-Wedding creation, ADMIN memberships, compact saved details, Admin-only editing,
-and confirmed archival by the creator Admin are implemented. Accounts without a wedding
-open creation directly.
-The protected wedding dashboard and full sidebar are implemented. Events now has
-working list/create/edit/archive flows and feeds upcoming dashboard celebrations.
-Tasks now supports list/create/edit, completion/reopening, confirmed deletion,
-optional event links and date-only deadlines, and upcoming dashboard tasks.
-Guest Management supports search, filters, creation, editing, event selection,
-confirmed deletion, and dashboard group and capacity totals. Invitations & RSVP
-supports private links, invited-event previews, and one response per guest group.
-Event times use Indian Standard Time, with UTC persistence. Other future sidebar
-sections open authorized Coming soon pages; their features remain upcoming.
-Manual wedding-flow and dashboard/navigation review have passed, including owner
-acceptance. Broader authorization, concurrency, and rollback review remain pending.
-Wedding Team supports member viewing, Admin-only role changes, removal, sending
-and revocation, and invitation acceptance with the matching account. The wedding
-creator's membership is protected. The owner verified Resend delivery and an
-authenticated Manager join on the private Vercel pilot. Password reset is
-implemented with expiring, single-use links and revocation of existing sessions.
-Live password-reset email testing and automated guest delivery remain upcoming.
-Expenses records paid payments and advances, with same-wedding event links,
-ledger filters, and a shared dashboard total. My Vendors supports creation,
-editing, archival, event links, and optional agreed pricing. Expenses can link
-to active vendors and retain existing links after archival.
-Read docs/PROJECT_STATUS.md for completed milestones and current progress.
-Implementation claims in the supplied design documents do not establish that
-features exist in this checkout. Inspect source and tests before reporting status.
+Marry Mint is a wedding planning application for Indian couples and families.
+The public website is https://marrymint.site. The existing repository contains
+a substantial working implementation and a milestone history.
+
+Before continuing work:
+
+1. Read [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for the current feature
+   inventory, verified behavior, open work, and recorded release history.
+2. Read [docs/APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md) for implemented
+   architecture, owner-approved decisions, and remaining design conflicts.
+3. Read [README.md](README.md) for setup and commands. Consult the relevant PRD,
+   system, database, and API design sections for the particular task.
+4. Check the current branch, Git status, recent commits, relevant source, and
+   tests. Preserve existing user changes. Treat the supplied design documents
+   as requirements and design context, and verify implementation against code.
+
+## Current product scope
+
+- Public homepage, signup/login/logout, password recovery, wedding onboarding,
+  and protected dashboard are implemented, including database-backed sessions.
+- Wedding details, Events, Tasks, Guests, Invitations & RSVP, Wedding Team,
+  Expenses, and My Vendors have persistent application flows.
+- Guest invitations use private account-free links and manual WhatsApp sharing
+  and reminders. Resend supports team invitations and password recovery.
+- Gallery supports private media, direct uploads to R2 or creator-owned Google
+  Drive, guest upload/view/download settings, and Admin photo review.
+- Live Wedding supports a team-managed YouTube link and a standalone guest
+  watch page. Notifications and Settings are implemented.
+- Terms, Privacy Policy, and homepage contact/social links are implemented.
+
+The published wedding website and themes, vendor discovery, automated guest
+email delivery and reminders, and gallery QR sharing remain future scope.
+See the progress summary for outstanding provider, browser, and security
+verification. Do not assume that owner acceptance, a passing test, or a ready
+deployment proves every production flow works.
 
 ## Maintaining project progress
 
@@ -43,6 +48,11 @@ Distinguish UI previews and sample data from working backend integrations. Repor
 only verification actually performed and identify anything still unverified.
 Keep architecture decisions and implementation boundaries consistent with
 docs/APP_ARCHITECTURE.md.
+
+When handing off unfinished feature work, record what was changed, what remains,
+the relevant files or commit, and the checks already performed. Keep decisions
+needed across coding sessions in the repository documentation so a new AI model
+can continue without depending on the previous chat history.
 
 ## Agreed choices
 
@@ -58,8 +68,10 @@ docs/APP_ARCHITECTURE.md.
   Spaces and passphrases are supported. Signup and login open /app, and logout
   invalidates the current database session before clearing its cookie.
 - The owner requested application flows and manual review against the configured
-  application database visible in Compass, currently marry_mint_dev. Default tests
-  remain credential-free. Run isolated live database checks only when requested.
+  local application database visible in Compass (historically marry_mint_dev).
+  The Vercel pilot uses separate configuration. Default tests remain credential-free.
+  Run isolated live database checks only when requested. Confirm the target before
+  any mutation; production records are never general test fixtures.
 
 ## Sources and boundaries
 
@@ -94,7 +106,8 @@ node_modules/next/dist/docs/.
 - Use Zod for external inputs and Mongoose for persistence constraints.
 - Use integer paise for money and the documented date/time conventions.
 - Keep secrets out of browser bundles, logs, errors, and tracked files.
-- R2 receives photo binaries directly. Do not add Redis, microservices, realtime,
+- R2 or Google Drive receives photo upload binaries directly, according to the
+  current wedding's approved storage configuration. Do not add Redis, microservices, realtime,
   analytics SDKs, or provider adapters before they are needed and in scope.
 
 ## Commands and verification
@@ -111,6 +124,8 @@ Use npm.cmd instead of npm when PowerShell blocks npm.ps1 on this machine.
 | npm run test:watch | Watch unit tests                                         |
 | npm run db:check   | Opt-in live database connection and authentication check |
 | npm run auth:check | Isolated registration, session, and transaction checks   |
+| npm run r2:dev     | Start local Wrangler R2 simulator                        |
+| npm run r2:check   | Opt-in local R2 storage smoke check                      |
 
 Type checking generates Next.js types before tsc. Never rely on the build to run
 lint. For changes, run relevant checks and the production build when affected.

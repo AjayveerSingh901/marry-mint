@@ -1,5 +1,9 @@
 # marry-mint · REST API Design Document
 
+> **Design baseline.** For current implementation and verification, see the
+> [repository guide](README.md) and [feature inventory](PROJECT_STATUS.md#current-feature-inventory).
+> Historical implementation notes may describe a different checkout.
+
 > **Version:** V1  
 > **Architecture:** Modular Monolith  
 > **Backend:** Next.js Route Handlers + Node.js  

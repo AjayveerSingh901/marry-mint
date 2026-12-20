@@ -13,7 +13,8 @@ Confirmed with the project owner on 15 November 2026:
 The accepted system baseline is one TypeScript Next.js application, explicit REST
 route handlers, MongoDB Atlas/Mongoose, Zod, custom database sessions and cookies,
 R2 media, Resend email, Google Places discovery, and Vercel hosting/cron. There is
-no separate backend service. The scaffold does not implement these later features.
+no separate backend service. The initial scaffold introduced the foundation;
+the sections below record the subsequent implementation increments.
 
 ## Current implementation
 
@@ -24,7 +25,7 @@ no separate backend service. The scaffold does not implement these later feature
 - The 18 November 2026 homepage styling update matches the auth screens with ivory
   surfaces, gold accents, blue actions, italic Newsreader headings, and DM Sans
   body text. src/app/homepage.module.css scopes these visual treatments to Home.
-- Client Components for the mobile navigation and native Coming soon dialogs.
+- Client Components handle mobile navigation and sign-out.
   Sign in links to /login. Start planning links to /signup. FAQ uses native details/summary.
 - The homepage resolves its current session on the server. Authenticated visitors
   get My workspace and Sign out navigation, with Open workspace actions in the
@@ -59,12 +60,20 @@ no separate backend service. The scaffold does not implement these later feature
 
 Account creation, login/logout, database sessions, wedding creation/editing/archival,
 and the protected dashboard at /app are implemented. Events, Tasks, and Guests have
-working persistence and dashboard integration. Wedding Team, guest RSVP, and
-password reset are implemented. The private Vercel pilot and Resend team
-invitation delivery have been verified by the owner. Live password-reset
-delivery, additional planning modules, public wedding pages, and uploads remain
-upcoming. No claim in the
-original design documents changes the source status described here.
+working persistence and dashboard integration. Wedding Team, guest RSVP, password
+reset, paid expenses, and the manual vendor directory are implemented. The
+private Gallery supports R2 and creator-owned Drive, guest links, moderation,
+and viewing/download controls. Live Wedding manages one YouTube link with an
+account-free guest watch page. Notifications and Settings have dedicated routes.
+
+Read [PROJECT_STATUS.md](PROJECT_STATUS.md) for feature status, recorded owner
+acceptance, production verification, pending tests, and limitations. The
+Wedding Website entry is hidden from navigation; the protected placeholder
+remains. Published wedding websites/themes, Google Places discovery, automated
+guest email delivery/reminders, and gallery QR sharing remain future scope.
+Historical milestone sections below describe the state when those increments
+were delivered; current source and later explicitly scoped decisions determine
+the implementation.
 
 ## Database connection preparation
 
@@ -180,17 +189,17 @@ hero-targeted navigation choice.
 ## Code organization
 
 src/app owns Next.js routing and HTTP adaptation. src/server owns infrastructure
-used across domains. src/modules/<domain> will hold domain contracts, UI, and a
+used across domains. Domain modules in `src/modules/` hold contracts, UI, and a
 server subdirectory containing services, repositories, and models. Add each module
 only when its feature is implemented. Tests are colocated with the relevant logic.
 
-Proposed future example:
+Implemented Events example:
 
 ```text
 src/app/api/events/route.ts
 src/modules/events/contracts.ts
 src/modules/events/components/
-src/modules/events/server/event.model.ts
+src/modules/events/server/model.ts
 src/modules/events/server/event.repository.ts
 src/modules/events/server/event.service.ts
 src/server/db/connection.ts
@@ -217,20 +226,22 @@ receive explicit serializable DTOs. Keep models, secrets, provider SDKs, and ser
 services behind server-only imports. Vitest resolves server-only to a test shim
 because its tests already run in Node; Next.js builds enforce the real boundary.
 
-Future UI routes retain the documented URL surfaces:
+Selected implemented routes relative to `src/`:
 
 | Surface           | Example location                     | URL             |
 | ----------------- | ------------------------------------ | --------------- |
 | Authentication    | app/(auth)/login/page.tsx            | /login          |
 | Private workspace | app/(private)/app/page.tsx           | /app            |
-| Wedding website   | app/(public)/w/[slug]/page.tsx       | /w/:slug        |
-| Guest invitation  | app/(guest)/invite/[token]/page.tsx  | /invite/:token  |
+| Team invitation   | app/join/[token]/page.tsx            | /join/:token    |
+| Guest invitation  | app/invite/[token]/page.tsx          | /invite/:token  |
+| Guest livestream  | app/(guest)/live/[token]/page.tsx    | /live/:token    |
 | Guest gallery     | app/(guest)/gallery/[token]/page.tsx | /gallery/:token |
 
-Route groups organize layouts and never constitute authorization. Add them with
-working features. Mongoose and database access use the Node.js runtime.
+The proposed public wedding website at `/w/:slug` has no page in this checkout.
+Route groups organize layouts. Services enforce authorization. Mongoose and
+database access use the Node.js runtime.
 
-## Authentication and tenant isolation: next milestone
+## Authentication and tenant isolation
 
 Resolve the session, explicitly validate expiry, then resolve current membership.
 Database TTL cleanup is not the session-expiry check. Membership removal must
@@ -726,12 +737,12 @@ before each feature.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Guest tokens                   | API sections 44/108 explicitly introduce stable stored sharing secrets; session/reset/member tokens remain hashed. Ordinary CRUD must not disclose guest tokens.                                                                      |
 | Gallery tokens                 | Resolved for wedding creation by the explicit exception in API section 108. Store a stable high-entropy token with select:false and exclude it from ordinary DTOs. Earlier hash-only gallery storage is superseded within this scope. |
-| Token hashing                  | Sessions and team invitations use purpose-separated HMAC-SHA-256 with SESSION_SECRET. Resolve password-reset details with that feature.                                                                                               |
-| Photos                         | The lifecycle addendum explicitly introduces PENDING/READY/DELETED and replaces metadata hard deletion with a hidden tombstone. Reconcile the earlier schema/index/API examples when implementing photos.                             |
+| Token hashing                  | Sessions and team invitations use purpose-separated HMAC-SHA-256 with SESSION_SECRET. The password recovery section records the implemented reset-token scheme.                                                                       |
+| Photos                         | The gallery model stores PENDING/READY/DELETED for file lifecycle and a separate moderation field for guest visibility. Deletion retains a hidden metadata tombstone.                                                                 |
 | Task sorting                   | Resolved by the owner on 19 November 2026: main list uses newest creation first, with ID tie-breaker. Dashboard deadlines use dueDate ascending.                                                                                      |
 | Cron                           | The API specifies POST while Vercel Cron invokes GET. Reconcile invocation and secret verification before email jobs.                                                                                                                 |
 | Import and analytics           | The PRD mentions imports and future metrics; import contracts are absent and technical docs exclude product analytics. Clarify release scope before adding either.                                                                    |
-| Existing infrastructure claims | Rate counters, body-size guards, UI assets, and provider smoke tests described as existing are absent. Introduce the required pieces with their features.                                                                             |
+| Existing infrastructure claims | The supplied documents describe earlier infrastructure in a separate historical context. Inspect the current implementation and tests for rate limits, request guards, UI assets and provider checks.                                 |
 
 No speculative models, provider SDKs, databases, or fake success endpoints are
 added to resolve these decisions during the scaffold.
@@ -925,21 +936,24 @@ unavailable state otherwise. The player request sends the site origin to
 YouTube without the token path. Pausing the page affects subsequent requests.
 YouTube controls existing playback, direct links, and embed availability.
 
-## Incremental roadmap
+## Remaining roadmap
 
-1. Initial runnable scaffold and checks (this milestone).
-2. Atlas, authentication, sessions, and then password reset with Resend.
-3. Wedding creation, memberships, member invitations, and dashboard shell.
-4. Events, then Tasks.
-5. Guests, stable sharing, RSVP, then email delivery/bulk jobs and WhatsApp sharing.
-6. Expenses, saved vendors, and Google Places discovery.
-7. Published wedding website and themes. The standalone YouTube livestream
-   flow is implemented separately from website publication.
-8. Team and guest photo uploads, then QR sharing and any guest browsing.
-9. Release verification, performance, and deployment.
+The original scaffold-to-feature sequence is recorded in PROJECT_STATUS.md.
+The following areas remain open. Confirm the next increment with the owner and
+reconcile the relevant design contracts before implementing it.
 
-Apply security, isolation, responsive behavior, errors, and meaningful tests during
-each feature. Final release work does not replace those ongoing requirements.
+- Release review: production provider setup and end-to-end checks for
+  password-reset email, Gallery/Drive/R2, guest Watch Live, Notifications and
+  tenant/role permissions, concurrency and rollback.
+- Guest invitation and reminder email delivery, including the documented email
+  job and scheduler decisions. Manual WhatsApp sharing is available.
+- Google Places vendor discovery alongside the implemented manual vendor directory.
+- Published wedding website and themes alongside the standalone guest livestream.
+- Gallery QR sharing, and reconciliation of abandoned or orphaned storage objects.
+- Retention/account-deletion procedures, security and performance review.
+
+Apply security, isolation, responsive behavior, errors, and meaningful tests to
+each owner-approved increment.
 
 ## Scaffold acceptance
 

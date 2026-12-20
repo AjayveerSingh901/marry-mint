@@ -3,18 +3,24 @@
 A shared wedding workspace for couples and their families, with invitation and
 photo-sharing experiences for guests who do not need accounts.
 
-This repository is a fresh build with a public homepage, matching signup/sign-in
-screens, working registration, login/logout, and database-backed sessions. Both
-signup and login open /app. Users can create a wedding at /app/wedding/new and
-return to a wedding dashboard with saved details, countdown, editing, and confirmed
-admin deletion. Events supports date-grouped cards, creation, editing, confirmed
-archival, and upcoming dashboard celebrations. Event clock times use IST. Tasks
-supports optional event links and due dates, editing, completion/reopening,
-confirmed deletion, and upcoming dashboard deadlines. Other
-sidebar sections open protected Coming soon pages for future features.
-Accounts without a wedding open creation directly. Wedding creation and its initial ADMIN membership
-share a database transaction. Manual wedding-flow and dashboard review have passed.
-Password reset and wedding invitations follow in separate increments.
+The application is built with Next.js App Router, TypeScript, Tailwind CSS,
+MongoDB Atlas/Mongoose, and database-backed authentication. The public website
+is [marrymint.site](https://marrymint.site).
+
+Implemented features include:
+
+- Registration, login/logout, password recovery, and wedding onboarding.
+- Protected wedding dashboard, Events, Tasks, Guests, Invitations & RSVP,
+  Wedding Team, Expenses, and My Vendors.
+- Private Gallery with R2 or creator-owned Google Drive storage, guest photo
+  uploads, and Admin review.
+- Standalone guest Watch Live page, Notifications, Settings, and public
+  Terms and Privacy pages.
+
+For current feature status, verification history, and remaining work, read
+[PROJECT_STATUS.md](docs/PROJECT_STATUS.md). See
+[APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md) for design decisions and
+[AGENTS.md](AGENTS.md) when starting work in a new AI coding session.
 
 ## Requirements
 
@@ -134,12 +140,13 @@ support transactions, and the database user needs collection/index privileges.
 At /login, existing passwords are verified against the saved Argon2 hash. Sign out
 deletes the current session and expires its cookie. Signed-out visitors to /app
 return to /login; signed-in visitors to login/signup return to /app. The legacy
-/account-created route also redirects to /app. Password reset is upcoming.
+/account-created route also redirects to /app. Password recovery is implemented
+with expiring, single-use reset links and revocation of existing sessions.
 
-Normal app requests use MONGODB_URI and MONGODB_DB_NAME, currently marry_mint_dev.
-The owner requested manual flow verification in this application database through
-the browser and Compass. Wedding creation, editing, and archival/deletion are
-implemented; joining through an invitation remains upcoming.
+Normal app requests use MONGODB_URI and MONGODB_DB_NAME. Local manual review
+uses the configured development database, historically marry_mint_dev. The
+Vercel pilot uses a separately configured database. Wedding creation, editing,
+archival, and acceptance of a matching-account team invitation are implemented.
 
 Run the isolated registration checks with npm run auth:check. They require the
 dedicated MONGODB_TEST_URI, MONGODB_TEST_DB_NAME=marry_mint_test, and SESSION_SECRET.
@@ -148,7 +155,18 @@ registration and transaction rollback, and remove their own accounts/sessions.
 Required indexes remain in the test database and rate counters expire through TTL.
 The separate npm run db:check remains read-only.
 
-R2, Resend, Google Places, and cron settings will arrive with their features.
+### Email and hosted photo storage
+
+Resend sends team invitation and password-reset email. Configure
+`RESEND_API_KEY` and `RESEND_FROM_EMAIL` for these flows. Use a verified sender
+and the correct application origin. Guest invitation and reminder sharing
+currently uses private links and manual WhatsApp handoff.
+
+For hosted R2 uploads, configure `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME`. Follow the private-bucket,
+CORS, and staging lifecycle setup in the Gallery section of
+[APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md).
+Google Places discovery and automated email jobs remain future features.
 
 ## Commands
 
@@ -163,6 +181,8 @@ R2, Resend, Google Places, and cron settings will arrive with their features.
 | npm run test:watch   | Run unit tests in watch mode                          |
 | npm run db:check     | Verify configured database access and authentication  |
 | npm run auth:check   | Verify isolated registration and transaction behavior |
+| npm run r2:dev       | Start the local Wrangler R2 simulator                 |
+| npm run r2:check     | Verify local R2 storage operations                    |
 | npm run check        | Run formatting, lint, types, and tests                |
 | npm run build        | Build for production                                  |
 | npm run start        | Serve the production build                            |
@@ -197,13 +217,15 @@ src/app/              Pages, layouts, global styles, and REST route handlers
 src/server/config/    Validated application configuration
 src/server/db/        Server-only MongoDB connection and connection checks
 src/server/http/      API response and error handling
+src/modules/         Application domain components, contracts and server logic
 docs/                 Product/design sources and application decisions
 .github/workflows/    Automated checks
 ```
 
-Add domain modules in src/modules/ as features arrive, and shared UI components
-in src/components/ when needed. Provider integrations and database models are
-intentionally scheduled with their first use.
+Existing domain modules cover auth, weddings, events, tasks, guests, team,
+expenses, vendors, gallery, livestream, and notifications. Shared components
+live in src/components/. Add domain files and provider integrations when needed
+by an approved feature.
 
 Read [the application architecture](docs/APP_ARCHITECTURE.md) for decisions,
 known document conflicts, and the implementation roadmap. See [AGENTS.md](AGENTS.md)
