@@ -1,8 +1,75 @@
-# marry-mint · System Design Architecture Document
+# Marry Mint system design
 
-> **Design baseline.** For current implementation and verification, see the
-> [repository guide](README.md) and [feature inventory](PROJECT_STATUS.md#current-feature-inventory).
-> Historical implementation notes may describe a different checkout.
+[Runtime](#runtime) · [Data flows](#data-flows) · [Operations](#operations) ·
+[Original design](#original-design-baseline)
+
+## Runtime
+
+One Next.js App Router application serves the public site, authenticated
+workspace, guest pages and REST endpoints. Server Components can call the
+same authorized services as route handlers. Interactive browser writes use REST.
+
+| Boundary | Responsibility | Failure behavior or limit |
+| --- | --- | --- |
+| Browser and Next.js | Render pages and validate user actions on the server | Private responses must exclude credentials and unrelated tenant data |
+| MongoDB Atlas and Mongoose | Sessions, wedding membership, domain records, transactions and rate counters | Protected actions need database access. Transactions require replica set support |
+| Amazon S3 | Private objects, direct signed uploads and server-mediated reads | Missing configuration disables uploads. No fallback provider |
+| Resend | Team invitations and password recovery | Verify delivery separately from API acceptance |
+| YouTube | Host and play the team-selected stream | Playback depends on the video and embed permissions |
+| WhatsApp | Organiser opens a prefilled message | The organiser completes delivery |
+
+No worker, Redis, automatic guest mail job, discovery provider or published
+website service is required for the current runtime. The original diagrams
+and job designs below include future components.
+
+## Data flows
+
+### Workspace request
+
+1. Resolve the session and current membership. Derive the wedding on the server.
+2. Validate the request and referenced entities within that wedding. Enforce
+   the role for the operation. Reject stale forms before writing.
+3. Coordinate related writes in a transaction where required. Return only the
+   authorized fields. A guest link instead grants a specific, limited action.
+
+### Private gallery
+
+1. The server authenticates a member or checks the guest token and upload switch.
+   It reserves bytes under the wedding lock and signs a staging PUT for ten minutes.
+2. The browser sends the binary directly to S3. A failed PUT requests cancellation.
+   The server checks size, MIME, signature and bounded decoding before copying
+   the original to a unique wedding key. Late confirmations recheck capacity.
+3. Both guest and team media stream through the app. Check membership or guest
+   viewing, approval and download permissions on each request. Keep media uncached.
+4. Confirmations attempt immediate staging cleanup. Expire only `staging/`
+   after two days. Manual removal records intent before deleting the published
+   object and supports retries. Ambiguous final copies need reconciliation.
+
+## Operations
+
+The development bucket is private in Mumbai (`ap-south-1`). Block public
+access, disable ACLs and versioning, and use SSE-S3. Only
+`http://localhost:3000` may make browser PUT requests with Content-Type.
+CORS controls browser origins. IAM and signed requests control object access.
+Limit the development identity to GetObject, PutObject and DeleteObject on
+`staging/*` and `weddings/*` in that bucket. Keep production configuration separate.
+
+Use the [setup guide](../README.md#private-gallery-storage) for credentials,
+[application architecture](APP_ARCHITECTURE.md) for implementation boundaries
+and [status](PROJECT_STATUS.md) for evidence. The health endpoint checks app
+liveness only. The older R2 adapter, simulator, Drive OAuth flow and related
+commands are retired. Do not provision them from the baseline below.
+
+## Original design baseline
+
+<details>
+<summary>Expand the original numbered requirements, examples and amendments</summary>
+
+This section preserves the original design for traceability. Its status labels
+refer to the design at the time. Keep requirements that remain in scope.
+Use the current sections above for implemented behavior. Record unresolved
+differences in the [decision register](APP_ARCHITECTURE.md#source-documents-and-unresolved-decisions)
+before changing behavior. A later date alone does not settle a conflict.
 
 > **Version:** V1  
 > **Status:** Approved Architecture Baseline  
@@ -2687,3 +2754,5 @@ Verification: `npm test` uses mocked persistence/storage and component tests.
 `RUN_R2_SMOKE=1 npm test -- src/server/storage/r2.integration.test.ts` explicitly
 loads `.env.local`, refuses any bucket other than marry-mint-dev, and
 uploads/reads/deletes only a unique test-fixtures prefix. It never uses MongoDB.
+
+</details>

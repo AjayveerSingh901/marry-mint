@@ -15,7 +15,6 @@ const nextConfig: NextConfig = {
         /^\/gallery\//,
         /^\/live\//,
         /\/api\/public\/galleries\//,
-        /\/api\/gallery\/drive\/callback/,
       ],
     },
   },

@@ -10,8 +10,6 @@
   },
   "scripts": {
     "dev": "next dev",
-    "r2:dev": "wrangler dev --config scripts/r2-local/wrangler.jsonc --local --ip 127.0.0.1 --port 8787 --persist-to .wrangler/marry-mint-r2",
-    "r2:check": "vitest run --mode local-r2",
     "build": "next build",
     "start": "next start",
     "lint": "biome lint . --error-on-warnings",
@@ -20,6 +18,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "gallery:check": "vitest run --mode gallery-database",
+    "s3:check": "vitest run --mode gallery-s3",
     "db:check": "vitest run --mode database",
     "auth:check": "vitest run --mode auth-database",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test"
@@ -33,6 +33,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
+    "sharp": "0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -45,7 +46,6 @@
     "prettier": "^3.6.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0",
-    "wrangler": "^4.167.0"
+    "vitest": "^5.1.0"
   }
 }

@@ -4,17 +4,72 @@ New to this checkout? Start with the [repository guide](README.md) and the
 [current feature inventory](#current-feature-inventory). Each milestone's
 remaining work reflects its delivery date. Later milestones may resolve it.
 
-Last updated on 20 December 2026 (documentation reconciliation).
+Last updated on 23 December 2026. Development continues on `dev`.
+The last recorded verified production deployment is `666fd9a` from 26 November.
+Current production configuration and live deployment have not been rechecked.
 
-Reviewed implementation baseline: commit `f893aa5` on `dev`. The milestones
-below record actual implementation and verification through 27 November 2026.
-The latest production deployment documented as verified is `666fd9a`
-(26 November 2026); the current live deployment and provider configuration
-were not rechecked during this documentation review.
-The last recorded feature verification included formatting, lint, type checking,
-482 tests, and a webpack production build on 27 November 2026.
+## Delivery tracker
+
+Follow the [five-stage workflow](DEVELOPMENT_WORKFLOW.md). Each row tracks
+one change. Earlier checks do not imply owner acceptance or GitHub delivery.
+
+| Work                      | 1. Implementation   | 2. Review   | 3. Fixes                | 4. Manual testing              | 5. Commit and push |
+| ------------------------- | ------------------- | ----------- | ----------------------- | ------------------------------ | ------------------ |
+| Documentation restructure | Complete            | Reviewed    | Corrected and rechecked | Guides checked, owner accepted | Authorized for dev |
+| S3-only gallery           | Implemented locally | 12 findings | 12 fixes, checks passed | Partial coverage accepted      | Authorized for dev |
+| Website and themes        | Planned             | Pending     | Pending                 | Pending                        | Pending            |
+| Vendor discovery          | Planned             | Pending     | Pending                 | Pending                        | Pending            |
+| Guest email automation    | Planned             | Pending     | Pending                 | Pending                        | Pending            |
+| Gallery QR sharing        | Planned             | Pending     | Pending                 | Pending                        | Pending            |
+
+[Where to resume](#where-to-resume) · [Progress summary](#progress-summary) ·
+[Milestones](#completed-milestones) · [Maintenance](#maintaining-this-file)
+
+## Current feature inventory
+
+| Area                    | Implemented scope                                                    | Remaining work or verification                                                                   |
+| ----------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Homepage and legal      | Session-aware homepage, contact/social links, Terms and Privacy      | Legal retention and account deletion procedures; external application handoff and browser review |
+| Authentication          | Signup, login/logout, seven-day sessions, expiring password reset    | Live password-reset email delivery                                                               |
+| Wedding and dashboard   | Wedding creation, editing and creator archival; countdown and cards  | Broader authorization, concurrency and rollback review; signed-in redesigned layout retest       |
+| Events and Tasks        | Event CRUD/archive; task CRUD, completion and date-only deadlines    | Remaining live event review                                                                      |
+| Guests and RSVPs        | One private link per group, selected events, one editable group RSVP | Automated guest invitation and email reminder delivery; manual WhatsApp handoff retest           |
+| Wedding Team            | Resend invitations, matching-account join, Admin membership controls | Broader membership and concurrency review                                                        |
+| Expenses and Vendors    | Paid-only ledger, dashboard total, manual vendor directory and links | Linked-expense retest and vendor discovery                                                       |
+| Private Gallery         | Private S3, guest link/settings, uploads and photo review            | Guest review, deletion, production storage and QR sharing                                        |
+| Live Wedding            | YouTube link management and guest Watch Live                         | Playback with embeddable stream; guest sharing, pause and removal retest                         |
+| Notifications, Settings | Overdue tasks, Admin photo review count, wedding settings links      | Signed-in role-specific Notifications and Manager Settings verification                          |
+| Wedding Website         | Protected Coming soon page; hidden from navigation                   | Published website and themes                                                                     |
+
+The public homepage uses illustrative sample content. The protected workspace
+reads persisted wedding data. Events use Indian Standard Time with UTC storage;
+task and expense calendar dates follow the documented date-only rules.
+
+## Where to resume
+
+- **S3 gallery and documentation** — Owner accepted the [manual results](#23-december-2026--s3-gallery-manual-verification)
+  with the recorded gaps and authorized delivery to `dev`. Keep guest uploads on,
+  viewing and downloads off, and preserve the local PNG.
+- **Deployment hold** — `vercel.json` disables automatic Git deployments for
+  `dev`. Revisit this setting only when the owner authorizes a release.
+
+- Use the implemented routes and domain modules for the next owner-approved task.
+  Inspect the relevant service, repository, model, contracts, and tests first.
+- Review production access and provider configuration before claiming release
+  readiness. The owner verified team invitation email and an authenticated
+  Manager join on the pilot, as well as local Drive upload and guest photo review.
+  Production S3, password-reset delivery, and guest livestream playback need
+  their own verification.
+- Run credential-free checks for code changes. Run dedicated live database and
+  storage tests only when requested using the documented test configuration.
+- The [application architecture](APP_ARCHITECTURE.md) records implementation
+  boundaries, approved decisions and unresolved design questions. The original
+  PRD, system, database and API documents retain the intended product scope.
 
 ## Progress summary
+
+Entries below describe each milestone at delivery. Historical provider names
+and working-tree labels do not describe the current checkout.
 
 | Milestone                                | Status                                        | Completed        | Reference      |
 | ---------------------------------------- | --------------------------------------------- | ---------------- | -------------- |
@@ -50,41 +105,10 @@ The last recorded feature verification included formatting, lint, type checking,
 | Wedding dashboard redesign               | Owner accepted increment                      | 26 November 2026 | dev increment  |
 | Terms & Conditions and Privacy Policy    | Owner approved copy; draft label removed      | 27 November 2026 | This increment |
 | Homepage contact and social links        | Owner accepted; local rendering verified      | 27 November 2026 | This increment |
-
-## Current feature inventory
-
-| Area                    | Implemented scope                                                    | Remaining work or verification                                                                   |
-| ----------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Homepage and legal      | Session-aware homepage, contact/social links, Terms and Privacy      | Legal retention and account deletion procedures; external application handoff and browser review |
-| Authentication          | Signup, login/logout, seven-day sessions, expiring password reset    | Live password-reset email delivery                                                               |
-| Wedding and dashboard   | Wedding creation, editing and creator archival; countdown and cards  | Broader authorization, concurrency and rollback review; signed-in redesigned layout retest       |
-| Events and Tasks        | Event CRUD/archive; task CRUD, completion and date-only deadlines    | Remaining live event review                                                                      |
-| Guests and RSVPs        | One private link per group, selected events, one editable group RSVP | Automated guest invitation and email reminder delivery; manual WhatsApp handoff retest           |
-| Wedding Team            | Resend invitations, matching-account join, Admin membership controls | Broader membership and concurrency review                                                        |
-| Expenses and Vendors    | Paid-only ledger, dashboard total, manual vendor directory and links | Linked-expense retest and vendor discovery                                                       |
-| Private Gallery         | R2 or creator Drive, guest link/settings, uploads and photo review   | Hosted storage and production Drive workflow; QR sharing; broader upload/closure checks          |
-| Live Wedding            | YouTube link management and guest Watch Live                         | Playback with embeddable stream; guest sharing, pause and removal retest                         |
-| Notifications, Settings | Overdue tasks, Admin photo review count, wedding settings links      | Signed-in role-specific Notifications and Manager Settings verification                          |
-| Wedding Website         | Protected Coming soon page; hidden from navigation                   | Published website and themes                                                                     |
-
-The public homepage uses illustrative sample content. The protected workspace
-reads persisted wedding data. Events use Indian Standard Time with UTC storage;
-task and expense calendar dates follow the documented date-only rules.
-
-## Where to resume
-
-- Use the implemented routes and domain modules for the next owner-approved task.
-  Inspect the relevant service, repository, model, contracts, and tests first.
-- Review production access and provider configuration before claiming release
-  readiness. The owner verified team invitation email and an authenticated
-  Manager join on the pilot, as well as local Drive upload and guest photo review.
-  Hosted Drive/R2, password-reset delivery, and guest livestream playback need
-  their own verification.
-- Run credential-free checks for code changes. Run dedicated live database and
-  storage tests only when requested using the documented test configuration.
-- The [application architecture](APP_ARCHITECTURE.md) records implementation
-  boundaries, approved decisions and unresolved design questions. The original
-  PRD, system, database and API documents retain the intended product scope.
+| S3-only gallery                          | Local team upload and signed read verified    | 22 December 2026 | Working tree   |
+| S3 review fixes                          | Stage 3                                       | 23 December 2026 | Working tree   |
+| S3 manual verification                   | Partial coverage accepted                     | 23 December 2026 | Working tree   |
+| S3 gallery and documentation             | Stage 5 authorized                            | 23 December 2026 | dev increment  |
 
 ## Completed milestones
 
@@ -1353,9 +1377,164 @@ webpack production build passed. A local production HTTP check verified that
 all three icons and link destinations render, including the prefilled WhatsApp
 message. External app handoff was not exercised.
 
+### 22 December 2026 — Fresh Amazon S3 gallery
+
+**Status** — Local changes on dev. The empty Mumbai development bucket has
+public access blocked, ACLs disabled, SSE-S3, versioning off and no lifecycle
+rules. AWS confirmed localhost:3000-only PUT CORS and one inline object policy
+for the development IAM user without console login.
+
+**Scope** — `src/server/storage/s3.ts` and `src/modules/gallery` use S3 only.
+Removed Drive routes and the R2 simulator. Fresh `s3_photos` metadata keeps
+legacy data untouched. The transactional 1 GB quota includes active reservations.
+Published photos stay until manual deletion.
+
+**Verification** — npm run check passed formatting, lint, type checking and
+480 tests, including the exact quota boundary and rejection one byte over.
+The webpack production build passed after retrying with filesystem permission.
+S3 signing used offline test credentials. No real photos were uploaded.
+
+**Remaining** — Owner to configure credentials locally. Verify signed browser
+uploads, guest review, download and deletion with development fixtures.
+Abandoned staging objects may need manual cleanup. No live database exercise,
+production bucket, legacy cleanup, or deployment in this increment.
+
+### 22 December 2026 — Local S3 integration verified
+
+**Status** — Verified a team upload in Chrome at `http://localhost:3000`.
+The synthetic 200-byte PNG remains in General memories at the owner's request.
+
+**Verification** — Found one matching READY record in `marry_mint_dev.s3_photos`
+with pending moderation. A signed S3 attachment GET returned the original
+bytes with image/png and AES256 encryption. Unsigned GET returned 403.
+PUT preflight succeeded for localhost:3000 and returned 403 for 127.0.0.1:3000.
+
+**Remaining** — Guest flows, manual deletion, staging cleanup, live quota
+boundaries and production storage were outside this check.
+
+### 22 December 2026 — Documentation and delivery workflow
+
+**Scope** — Reorganized the guides and design references, separated current
+contracts from baseline proposals and added the five-stage workflow on dev.
+The owner agreed to the process and requested no commit or push.
+
+**Review and fixes** — Corrected the retired Drive setup guidance, distinguished
+deferred task assignment from current task fields and checked Admin-only
+pending invitation access against the team service. Moved the December S3
+entries into the milestone history.
+
+**Verification** — Followed the guide from setup to the tracker and workflow.
+Checked local links and anchors, matched 40 route files and 62 methods against
+the API table and verified all 13 collection names. Compared the four original
+design bodies with the Git baseline and checked prior milestone headings.
+Documentation checks only. No application or live provider tests in this pass.
+
+**Remaining** — Owner acceptance of the revised documentation. The S3 code
+review and remaining manual checks are separate work.
+
+### 23 December 2026 — S3 gallery review and fixes
+
+**Status** — Stage 3 complete locally on dev. The owner accepted the documentation
+structure. Manual testing and delivery remain on hold.
+
+**High severity**
+
+- H1. Enabled `expire-gallery-staging` in the Mumbai development bucket.
+  The two-day rule applies only to `staging/`. See `scripts/s3/staging-lifecycle.json`.
+  Retain published photos until manual removal.
+- H2. In `gallery.service.ts`, `quota.ts` and `upload-panel.tsx`, cancel failed
+  uploads and stop reserving space after ten minutes. Recheck capacity under
+  the wedding lock during the additional 24-hour confirmation window.
+- H3. Persist DELETING before S3 removal. Hide the photo, keep its bytes
+  charged and offer retry in `team-gallery.tsx` until DELETED is saved.
+
+**Medium severity**
+
+- M1. In `src/server/storage/s3.ts`, validate a bounded single-image decode
+  with Sharp and condition the read and copy on the same ETag.
+- M2 and M3. In `gallery.service.ts`, stream previews and downloads through
+  access-checked routes with no-store. This removes signed preview expiry
+  and rechecks team membership on each request.
+- M4. Added the opt-in development S3 round trip in `s3.integration.ts`.
+- M5. Expanded offline storage, service and UI coverage and added an isolated
+  concurrent reservation check in `quota.integration.ts`.
+- M6. Added a quota index in `model.ts` and execution statistics to the
+  isolated check. Keep aggregation until measurements justify counters.
+
+**Low severity**
+
+- L1. Removed the obsolete Drive error mapping from gallery `http.ts`.
+- L2 and L3. Added wedding-wide usage and filter-specific empty states in
+  `team-gallery.tsx`.
+
+**Verification** — `npm run check` passed formatting, lint, TypeScript and
+501 tests across 76 files. `npm run build -- --webpack` passed. All 64 API
+methods matched the route inventory. AWS showed the staging rule enabled.
+
+**Remaining** — Actual lifecycle expiry, live S3 and database diagnostics,
+quota query metrics and Stage 4 browser journeys remain unverified. Keep the
+existing test PNG. No commit, push or deployment.
+
+### 23 December 2026 — S3 gallery manual verification
+
+**Environment** — Chrome Admin and guest pages on `http://localhost:3000`,
+cookie-free HTTP requests, `marry_mint_dev` and the Mumbai development bucket.
+No production changes. No commit or push.
+
+**Baseline discrepancy** — Before Stage 4 uploads, the gallery showed zero
+photos. The existing `mm-s3-check-8c47e2.png` row already had DELETED status
+with a 22 December timestamp. S3 HEAD returned 403 for both keys, so object
+existence is unknown. The row and keys were left untouched. A 200-byte local copy at
+`.codex-preview/mm-s3-check-8c47e2.png` decoded successfully and remains intact.
+It was not reuploaded.
+
+**Passes**
+
+- Signed-out dashboard redirected to login. Team listing, preview and
+  download returned 401. Empty pending and approved filters were distinct.
+- Team PNG and WebP uploaded, previewed and used 826 bytes. Invalid PNG
+  failed on upload and retry. Both invalid reservations became CANCELLED.
+- Copied the private link and uploaded a guest JPEG. Refresh showed three
+  pending photos using 1.2 KB. The downloaded team WebP matched the fixture.
+- Keep private moved the WebP to Rejected. General memories and review
+  filters combined correctly. With viewing off, all three guest media and
+  download pairs returned 404. Cancelling removal kept the PNG.
+- Guest checks rejected zero and oversized files, unsupported MIME and an
+  unknown event. Cancelled a fresh reservation and verified confirmation failed.
+
+- Guest confirmation replay returned the same ID and kept one row. Changed
+  byte count returned 404. An invalid guest link rendered the closed state.
+- Signed-out settings, reservation, cancellation, confirmation, moderation
+  and deletion requests all returned 401.
+- After owner confirmation, removed only `mm4-team.png`. The UI returned to
+  two photos. Database status was DELETED. Usage fell by 700 bytes to 539
+  bytes, matching both remaining photos.
+
+**State** — Guest uploads left on at owner request. Viewing and downloads remained
+off by owner choice. The guest JPEG is pending and the WebP is rejected.
+
+**Gaps** — No guest approval, enabled viewing, guest download or closing the active link.
+Manager and membership removal, cross-wedding access, named events, pagination,
+mobile, quota saturation and concurrency, interrupted removal and timed expiry
+remain untested live. Owner acceptance outstanding. No Git delivery.
+
+### 23 December 2026 — Gallery and documentation delivery
+
+The owner accepted the Stage 4 results with the coverage gaps above and
+authorized committing and pushing the S3 migration and documentation to
+`dev`. The delivery includes the five-stage workflow and agent guidance.
+The GitHub workflow runs checks and a build. The branch-specific Vercel
+setting prevents automatic Git deployment from `dev` during the hold.
+No production configuration, credentials or photo data are included.
+Verify the remote commit and CI outcome separately after the push.
+
 ## Maintaining this file
 
 Add or update a dated milestone whenever a major feature is delivered or its status
 materially changes. Record delivered scope, actual verification results, and
 remaining work. Keep the progress summary current and preserve previous milestone
 history. Base completion claims on the checkout and verification performed.
+
+Update the delivery tracker as each stage changes. Insert new dated entries
+under Completed milestones before this maintenance section. Keep commit,
+remote, CI and deployment evidence separate.

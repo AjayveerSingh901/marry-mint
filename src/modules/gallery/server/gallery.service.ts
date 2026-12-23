@@ -11,12 +11,12 @@ import { AppError } from "@/server/http/errors";
 import {
   deletePhotoObject,
   photoStorageReady,
-  signPhotoRead,
+  readPhotoObject,
   signPhotoUpload,
   storageUnavailable,
   uploadUrlSeconds,
   verifyAndCopyPhoto,
-} from "@/server/storage/r2";
+} from "@/server/storage/s3";
 import {
   confirmPhotoInput,
   galleryQuery,
@@ -36,19 +36,9 @@ import {
 } from "./access";
 import { Photo } from "./model";
 import { ensureGalleryStorage } from "./storage";
-import { connectedDrive, readDriveConnection } from "./drive-connection";
-import {
-  driveConfigured,
-  driveMedia,
-  driveUnavailable,
-  publishDrivePhoto,
-  startDriveUpload,
-  trashDrivePhoto,
-  verifyDriveUpload,
-} from "./drive";
+import { galleryUsage, requireCapacity } from "./quota";
 
 const retryWindowMs = 24 * 60 * 60_000;
-const maxWeddingPhotos = 300;
 
 function parse<T>(schema: z.ZodType<T>, input: unknown) {
   const result = schema.safeParse(input);
@@ -83,7 +73,6 @@ async function galleryEvents(weddingId: string, includeArchived = false) {
 export async function guestGalleryView(token: string, query: unknown = {}) {
   const wedding = await getGuestGallery(token);
   const filters = parse(galleryQuery, query);
-  const drive = await readDriveConnection(wedding.id);
   const photos = wedding.viewing
     ? await listGalleryPhotos(
         wedding.id,
@@ -94,9 +83,7 @@ export async function guestGalleryView(token: string, query: unknown = {}) {
   return {
     ...wedding,
     events: await galleryEvents(wedding.id),
-    storageReady: drive?.folderId
-      ? driveConfigured && Boolean(drive.connected)
-      : photoStorageReady,
+    storageReady: photoStorageReady,
     photos: photos && {
       ...photos,
       data: photos.data.map(({ id, eventId, url }) => ({ id, eventId, url })),
@@ -108,7 +95,7 @@ export async function guestGalleryView(token: string, query: unknown = {}) {
 async function readSettings(weddingId: string, isCreator: boolean) {
   const record = await Wedding.findOne({ _id: weddingId, deletedAt: null })
     .select(
-      "gallery.isEnabled gallery.guestUploadsEnabled gallery.guestViewingEnabled gallery.guestDownloadsEnabled gallery.drive.connected gallery.drive.folderId +gallery.token",
+      "gallery.isEnabled gallery.guestUploadsEnabled gallery.guestViewingEnabled gallery.guestDownloadsEnabled +gallery.token",
     )
     .lean();
   if (!record) throw new AppError("NOT_FOUND", "Wedding not found.", 404);
@@ -118,7 +105,6 @@ async function readSettings(weddingId: string, isCreator: boolean) {
   const guestViewingEnabled = Boolean(
     record.gallery?.isEnabled && record.gallery.guestViewingEnabled,
   );
-  const drive = record.gallery?.drive;
   return {
     guestUploadsEnabled,
     guestViewingEnabled,
@@ -130,16 +116,7 @@ async function readSettings(weddingId: string, isCreator: boolean) {
       record.gallery?.token
         ? new URL(`/gallery/${record.gallery.token}`, env.appUrl).toString()
         : null,
-    storageReady: drive?.folderId
-      ? driveConfigured && Boolean(drive.connected)
-      : photoStorageReady,
-    driveStatus:
-      drive?.connected && driveConfigured
-        ? ("connected" as const)
-        : drive?.folderId
-          ? ("reconnect" as const)
-          : ("disconnected" as const),
-    driveConfigured,
+    storageReady: photoStorageReady,
   };
 }
 
@@ -183,7 +160,7 @@ export async function changeGallerySettings(
     const current = await Wedding.findOne({ _id: wedding.id, deletedAt: null })
       .session(session)
       .select(
-        "gallery.guestUploadsEnabled gallery.guestViewingEnabled gallery.guestDownloadsEnabled gallery.drive.connected gallery.drive.folderId",
+        "gallery.guestUploadsEnabled gallery.guestViewingEnabled gallery.guestDownloadsEnabled",
       )
       .lean();
     if (!current) throw new AppError("NOT_FOUND", "Wedding not found.", 404);
@@ -201,15 +178,7 @@ export async function changeGallerySettings(
     const downloads =
       viewing &&
       (guestDownloadsEnabled ?? Boolean(gallery?.guestDownloadsEnabled));
-    if (guestUploadsEnabled === true) {
-      if (
-        gallery?.drive?.folderId &&
-        (!driveConfigured || !gallery.drive.connected)
-      )
-        throw driveUnavailable();
-      if (!gallery?.drive?.folderId && !photoStorageReady)
-        throw storageUnavailable();
-    }
+    if (guestUploadsEnabled && !photoStorageReady) throw storageUnavailable();
     await Wedding.updateOne(
       { _id: wedding.id },
       {
@@ -241,10 +210,7 @@ export async function reservePhoto(
       "Your wedding changed. Reload the gallery before uploading photos.",
       409,
     );
-  const drive = await readDriveConnection(actor.weddingId);
-  if (drive?.folderId && (!driveConfigured || !drive.connected))
-    throw driveUnavailable();
-  if (!drive?.folderId && !photoStorageReady) throw storageUnavailable();
+  if (!photoStorageReady) throw storageUnavailable();
   const mongoose = await ensureGalleryStorage();
   const now = new Date();
   const expiresAt = new Date(now.getTime() + uploadUrlSeconds * 1000);
@@ -268,44 +234,13 @@ export async function reservePhoto(
   if (info.eventId && !(await Event.exists(eventQuery)))
     throw new AppError("NOT_FOUND", "Choose an active wedding event.", 404);
   await limitPhotoIssuance(actor.weddingId, membershipId, now);
-  const driveUpload = drive?.folderId
-    ? await connectedDrive(actor.weddingId).then(({ access, staging }) =>
-        startDriveUpload(access, staging, info),
-      )
-    : null;
-  await mongoose.connection.transaction(async (session) => {
+  const uploadUrl = await mongoose.connection.transaction(async (session) => {
     const member = await lockGallery(actor, session);
-    const expectedDrive = driveUpload
-      ? {
-          "gallery.drive.folderId": drive?.folderId,
-          "gallery.drive.connected": true,
-        }
-      : { "gallery.drive.folderId": null };
-    if (
-      !(await Wedding.exists({
-        _id: actor.weddingId,
-        ...expectedDrive,
-      }).session(session))
-    )
-      throw driveUnavailable();
     if (info.eventId && !(await Event.exists(eventQuery).session(session)))
       throw new AppError("NOT_FOUND", "Choose an active wedding event.", 404);
-    const reserved = await Photo.countDocuments({
-      weddingId: actor.weddingId,
-      $or: [
-        { status: "READY" },
-        {
-          status: "PENDING",
-          expiresAt: { $gte: new Date(now.getTime() - retryWindowMs) },
-        },
-      ],
-    }).session(session);
-    if (reserved >= maxWeddingPhotos)
-      throw new AppError(
-        "GALLERY_FULL",
-        "This wedding has reached its photo limit. Try again later or ask the wedding team.",
-        409,
-      );
+    await requireCapacity(actor.weddingId, info.sizeBytes, session, new Date());
+    // Signing is local. Do it before saving so a signing failure holds no bytes.
+    const signed = await signPhotoUpload(objectKey, info);
     await Photo.create(
       [
         {
@@ -318,16 +253,16 @@ export async function reservePhoto(
           uploadedByMembershipId: member,
           uploadKey: objectKey,
           objectKey,
-          driveFileId: driveUpload?.id ?? null,
           status: "PENDING",
           expiresAt,
         },
       ],
       { session },
     );
+    return signed;
   });
   return {
-    uploadUrl: driveUpload?.url ?? (await signPhotoUpload(objectKey, info)),
+    uploadUrl,
     objectKey,
     expiresAt: expiresAt.toISOString(),
   };
@@ -354,7 +289,7 @@ async function cleanObject(key: string) {
   await deletePhotoObject(key).catch(() => undefined);
 }
 
-export async function confirmPhoto(
+async function resolveUpload(
   access: { session?: string; token?: string },
   input: unknown,
 ) {
@@ -374,10 +309,39 @@ export async function confirmPhoto(
   if (actor.kind === "MEMBER" && !member) throw missingPhoto();
   const memberId = member ? String(member._id) : null;
   const match = uploadMatch(actor, info, memberId);
-  const current = await Photo.findOne(match)
-    .select("status expiresAt driveFileId")
-    .lean();
-  if (!current || current.status === "DELETED") throw missingPhoto();
+  return { actor, info, mongoose, memberId, match };
+}
+
+type UploadMatch = ReturnType<typeof uploadMatch>;
+async function releasePending(match: UploadMatch) {
+  // Never cancel an upload that won the race to READY.
+  const result = await Photo.updateOne(
+    { ...match, status: "PENDING" },
+    { $set: { status: "CANCELLED" } },
+  );
+  if (result.modifiedCount) await cleanObject(match.uploadKey);
+}
+
+export async function cancelPhoto(
+  access: { session?: string; token?: string },
+  input: unknown,
+) {
+  const { match } = await resolveUpload(access, input);
+  await releasePending(match);
+  return { success: true };
+}
+
+export async function confirmPhoto(
+  access: { session?: string; token?: string },
+  input: unknown,
+) {
+  const { actor, info, mongoose, memberId, match } = await resolveUpload(
+    access,
+    input,
+  );
+  const current = await Photo.findOne(match).select("status expiresAt").lean();
+  if (!current || !["READY", "PENDING"].includes(current.status))
+    throw missingPhoto();
   if (current.status === "READY") return { id: String(current._id) };
   if (Date.now() > current.expiresAt.getTime() + retryWindowMs)
     throw new AppError(
@@ -385,35 +349,20 @@ export async function confirmPhoto(
       "This upload expired. Select the photo and upload it again.",
       409,
     );
-  const drive = current.driveFileId
-    ? await connectedDrive(actor.weddingId)
-    : null;
-  const finalKey = current.driveFileId
-    ? `drive/${current.driveFileId}`
-    : `weddings/${actor.weddingId}/photos/${randomUUID()}`;
+  const finalKey = `weddings/${actor.weddingId}/photos/${randomUUID()}`;
   try {
-    if (drive && current.driveFileId) {
-      const { published } = await verifyDriveUpload(
-        drive.access,
-        current.driveFileId,
-        drive.staging,
-        drive.folder,
-        info,
-      );
-      if (!published)
-        await publishDrivePhoto(
-          drive.access,
-          current.driveFileId,
-          drive.staging,
-          drive.folder,
-        );
-    } else await verifyAndCopyPhoto(info.objectKey, finalKey, info);
+    await verifyAndCopyPhoto(info.objectKey, finalKey, info);
   } catch (error) {
     // Another confirmation may already have published and removed the staging file.
     const ready = await Photo.findOne({ ...match, status: "READY" })
       .select("_id")
       .lean();
     if (ready) return { id: String(ready._id) };
+    if (
+      error instanceof AppError &&
+      ["INVALID_PHOTO", "UPLOAD_NOT_READY"].includes(error.code)
+    )
+      await releasePending(match);
     throw error;
   }
 
@@ -422,15 +371,21 @@ export async function confirmPhoto(
       const updatedMember = await lockGallery(actor, session);
       if ((updatedMember ? String(updatedMember) : null) !== memberId)
         throw missingPhoto();
-      if (
-        drive &&
-        !(await Wedding.exists({
-          _id: actor.weddingId,
-          "gallery.drive.folderId": drive.folder,
-          "gallery.drive.connected": true,
-        }).session(session))
-      )
-        throw driveUnavailable();
+      // A reservation may have expired while S3 verified the upload.
+      const now = new Date();
+      const published = await Photo.findOne({ ...match, status: "READY" })
+        .session(session)
+        .select("_id objectKey")
+        .lean();
+      if (published) return published;
+      if (now.getTime() > current.expiresAt.getTime() + retryWindowMs)
+        throw new AppError(
+          "UPLOAD_EXPIRED",
+          "This upload expired. Upload the photo again.",
+          409,
+        );
+      if (now >= current.expiresAt)
+        await requireCapacity(actor.weddingId, info.sizeBytes, session, now);
       const row = await Photo.findOneAndUpdate(
         { ...match, status: "PENDING" },
         {
@@ -440,23 +395,15 @@ export async function confirmPhoto(
       )
         .select("_id objectKey")
         .lean();
-      return (
-        row ??
-        (await Photo.findOne({ ...match, status: "READY" })
-          .session(session)
-          .select("_id objectKey")
-          .lean())
-      );
+      return row;
     });
     if (!result) throw missingPhoto();
-    if (!drive) {
-      if (result.objectKey !== finalKey) await cleanObject(finalKey);
-      await cleanObject(info.objectKey);
-    }
+    if (result.objectKey !== finalKey) await cleanObject(finalKey);
+    await cleanObject(info.objectKey);
     return { id: String(result._id) };
   } catch (error) {
     // A known rejection never publishes this copy. An ambiguous commit may have done so.
-    if (!drive && error instanceof AppError) await cleanObject(finalKey);
+    if (error instanceof AppError) await cleanObject(finalKey);
     throw error;
   }
 }
@@ -547,25 +494,21 @@ async function listGalleryPhotos(
           }),
         ).toString("base64url")
       : null;
-  const data = await Promise.all(
-    page.map(async (row) => ({
-      id: String(row._id),
-      eventId: row.eventId ? String(row.eventId) : null,
-      originalFilename: row.originalFilename,
-      mimeType: row.mimeType,
-      sizeBytes: row.sizeBytes,
-      uploaderType: row.uploaderType,
-      createdAt: row.createdAt.toISOString(),
-      moderation: row.moderation ?? ("PENDING" as const),
-      url: guestToken
-        ? `/api/public/galleries/${guestToken}/media/${String(row._id)}`
-        : row.driveFileId
-          ? `/api/photos/${String(row._id)}/media`
-          : photoStorageReady
-            ? await signPhotoRead(row.objectKey)
-            : null,
-    })),
-  );
+  const data = page.map((row) => ({
+    id: String(row._id),
+    eventId: row.eventId ? String(row.eventId) : null,
+    originalFilename: row.originalFilename,
+    mimeType: row.mimeType,
+    sizeBytes: row.sizeBytes,
+    uploaderType: row.uploaderType,
+    createdAt: row.createdAt.toISOString(),
+    moderation: row.moderation ?? ("PENDING" as const),
+    url: guestToken
+      ? `/api/public/galleries/${guestToken}/media/${String(row._id)}`
+      : photoStorageReady
+        ? `/api/photos/${String(row._id)}/media`
+        : null,
+  }));
   return { data, total, pagination: { nextCursor } };
 }
 
@@ -583,15 +526,31 @@ export async function teamGalleryView(
   await ensureGalleryStorage();
   const filters = parse(galleryQuery, query);
   const weddingId = workspace.wedding.id;
-  const [settings, events, photos] = await Promise.all([
+  const [settings, events, photos, usage, removals] = await Promise.all([
     readSettings(
       weddingId,
       workspace.wedding.isCreator && workspace.wedding.role === "ADMIN",
     ),
     galleryEvents(weddingId, true),
     listGalleryPhotos(weddingId, filters),
+    galleryUsage(weddingId),
+    Photo.find({ weddingId, status: "DELETING" })
+      .select("_id originalFilename")
+      .limit(20)
+      .lean(),
   ]);
-  return { ...workspace, settings, events, photos, filters };
+  return {
+    ...workspace,
+    settings,
+    events,
+    photos,
+    filters,
+    usage,
+    removals: removals.map((row) => ({
+      id: String(row._id),
+      name: row.originalFilename,
+    })),
+  };
 }
 
 async function findTeamPhoto(
@@ -606,7 +565,9 @@ async function findTeamPhoto(
   const photo = await Photo.findOne({
     _id: parsed.data,
     weddingId: wedding.id,
-    status: includeDeleted ? { $in: ["READY", "DELETED"] } : "READY",
+    status: includeDeleted
+      ? { $in: ["READY", "DELETING", "DELETED"] }
+      : "READY",
   }).lean();
   if (!photo) throw missingPhoto();
   return photo;
@@ -614,23 +575,31 @@ async function findTeamPhoto(
 
 export async function downloadTeamPhoto(token: string | undefined, id: string) {
   const photo = await findTeamPhoto(token, id);
-  if (photo.driveFileId)
-    return { url: `/api/photos/${String(photo._id)}/media?download=1` };
-  return { url: await signPhotoRead(photo.objectKey, photo.originalFilename) };
+  return { url: `/api/photos/${String(photo._id)}/media?download=1` };
 }
 
 export async function removeTeamPhoto(token: string | undefined, id: string) {
   const photo = await findTeamPhoto(token, id, true);
+  if (photo.status === "DELETED") return { success: true };
+  const target = { _id: photo._id, weddingId: photo.weddingId };
   if (photo.status === "READY") {
-    if (photo.driveFileId) {
-      const { access } = await connectedDrive(String(photo.weddingId));
-      await trashDrivePhoto(access, photo.driveFileId);
-    } else await deletePhotoObject(photo.objectKey);
-    await Photo.updateOne(
-      { _id: photo._id, weddingId: photo.weddingId, status: "READY" },
-      { $set: { status: "DELETED" } },
+    // Persist deletion intent first. A retry from another tab may have
+    // already completed removal. S3 deletion is idempotent.
+    const marked = await Photo.updateOne(
+      { ...target, status: "READY" },
+      { $set: { status: "DELETING" } },
     );
+    if (
+      !marked.matchedCount &&
+      !(await Photo.exists({ ...target, status: "DELETING" }))
+    )
+      return { success: true };
   }
+  await deletePhotoObject(photo.objectKey);
+  await Photo.updateOne(
+    { ...target, status: "DELETING" },
+    { $set: { status: "DELETED" } },
+  );
   return { success: true };
 }
 
@@ -688,22 +657,13 @@ export async function moderatePhoto(
 type MediaPhoto = Awaited<ReturnType<typeof findTeamPhoto>>;
 
 async function photoMedia(photo: MediaPhoto, download: boolean) {
-  const { mimeType, originalFilename, driveFileId, objectKey } = photo;
-  const upstream = driveFileId
-    ? await connectedDrive(String(photo.weddingId)).then(({ access }) =>
-        driveMedia(access, driveFileId),
-      )
-    : await fetch(await signPhotoRead(objectKey), {
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(15000),
-      });
-  if (!upstream.ok || !upstream.body) throw missingPhoto();
+  const { mimeType, originalFilename, objectKey } = photo;
+  const body = await readPhotoObject(objectKey);
   const name = encodeURIComponent(originalFilename).replace(
     /['()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16)}`,
   );
-  return new Response(upstream.body, {
+  return new Response(body, {
     headers: {
       "Content-Type": mimeType,
       "Cache-Control": "private, no-store",

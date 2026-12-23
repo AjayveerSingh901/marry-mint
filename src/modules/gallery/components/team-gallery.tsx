@@ -3,7 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { WorkspaceIcon } from "@/modules/weddings/components/workspace-icon";
-import { type GalleryEvent, moderationStates } from "../contracts";
+import {
+  type GalleryEvent,
+  moderationStates,
+  maxWeddingBytes,
+} from "../contracts";
 import styles from "./gallery.module.css";
 import { galleryRequest, UploadPanel } from "./upload-panel";
 
@@ -13,8 +17,6 @@ type Settings = {
   guestDownloadsEnabled: boolean;
   guestUploadUrl: string | null;
   storageReady: boolean;
-  driveStatus: "connected" | "disconnected" | "reconnect";
-  driveConfigured: boolean;
 };
 type Moderation = (typeof moderationStates)[number];
 type GalleryPhoto = {
@@ -53,13 +55,15 @@ function PhotoImage({
   photo: GalleryPhoto;
   large?: boolean;
 }) {
-  if (!photo.url)
+  const [attempt, setAttempt] = useState(0);
+  if (!photo.url || attempt > 1)
     return <span className={styles.unavailablePhoto}>Preview unavailable</span>;
   return (
-    // biome-ignore lint/performance/noImgElement: Fetch private, short-lived photo URLs directly from R2.
+    // biome-ignore lint/performance/noImgElement: Each request must check membership on the uncached media route.
     <img
       className={large ? styles.fullPhoto : styles.thumbnail}
-      src={photo.url}
+      src={attempt === 0 ? photo.url : `${photo.url}?retry=1`}
+      onError={() => setAttempt((value) => value + 1)}
       alt={large ? photo.originalFilename : ""}
       loading={large ? "eager" : "lazy"}
       referrerPolicy="no-referrer"
@@ -67,11 +71,19 @@ function PhotoImage({
   );
 }
 
+function storageAmount(bytes: number) {
+  if (bytes === maxWeddingBytes) return "1 GB";
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1_000_000) return `${(bytes / 1000).toFixed(1)} KB`;
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+}
+
 export function TeamGallery({
   weddingId,
   creator,
   reviewer,
-  driveResult,
+  usage,
+  removals,
   settings: initial,
   events,
   photos,
@@ -84,7 +96,8 @@ export function TeamGallery({
   weddingId: string;
   creator: boolean;
   reviewer: boolean;
-  driveResult?: string;
+  usage: { bytes: number; reserved: number; available: number };
+  removals: { id: string; name: string }[];
   settings: Settings;
   events: Event[];
   photos: GalleryPhoto[];
@@ -97,15 +110,7 @@ export function TeamGallery({
   const router = useRouter();
   const [settings, setSettings] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(
-    driveResult === "connected"
-      ? "Google Drive connected."
-      : driveResult === "account"
-        ? "Reconnect the Google account already linked to this wedding."
-        : driveResult === "error"
-          ? "Couldn’t connect Google Drive. Try again."
-          : "",
-  );
+  const [notice, setNotice] = useState("");
   const [showLink, setShowLink] = useState(false);
   const [photo, setPhoto] = useState<GalleryPhoto | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -142,30 +147,6 @@ export function TeamGallery({
         error instanceof Error
           ? error.message
           : "Couldn’t update guest uploads.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function disconnect() {
-    setBusy(true);
-    try {
-      await galleryRequest("/api/gallery/drive", "DELETE", {
-        expectedWeddingId: weddingId,
-      });
-      setSettings((prev) => ({
-        ...prev,
-        driveStatus: "reconnect",
-        storageReady: false,
-      }));
-      setNotice("Google Drive disconnected.");
-      router.refresh();
-    } catch (error) {
-      setNotice(
-        error instanceof Error
-          ? error.message
-          : "Couldn’t disconnect Google Drive.",
       );
     } finally {
       setBusy(false);
@@ -239,6 +220,19 @@ export function TeamGallery({
     }
   }
 
+  async function retryRemoval(id: string) {
+    setPhotoBusy(true);
+    try {
+      await galleryRequest(`/api/photos/${id}`, "DELETE");
+      setNotice("Photo removed.");
+    } catch {
+      setNotice("Removal is still pending. Try again later.");
+    } finally {
+      setPhotoBusy(false);
+      router.refresh();
+    }
+  }
+
   async function remove() {
     if (!photo) return;
     setPhotoError("");
@@ -249,6 +243,7 @@ export function TeamGallery({
       setNotice("Photo removed.");
       router.refresh();
     } catch (error) {
+      router.refresh();
       setPhotoError(
         error instanceof Error ? error.message : "Couldn’t remove the photo.",
       );
@@ -292,53 +287,36 @@ export function TeamGallery({
           Photo uploads are unavailable until storage is configured.
         </p>
       )}
-      {creator && (
-        <section className={styles.guestControl} aria-labelledby="drive-title">
-          <div className={styles.driveHeading}>
-            <div>
-              <h2 id="drive-title">Google Drive</h2>
-              <p id="drive-status">
-                {!settings.driveConfigured
-                  ? "Google Drive setup is required before you can connect."
-                  : settings.driveStatus === "connected"
-                    ? "Connected. New photos are stored in your private Drive folder."
-                    : settings.driveStatus === "reconnect"
-                      ? "Reconnect the same Google account to resume Drive uploads."
-                      : "Connect your Google Drive to store this wedding’s photos there."}
-              </p>
-            </div>
-            {!settings.driveConfigured ? (
-              <button
-                type="button"
-                className={`button ${styles.unavailableDriveButton}`}
-                aria-describedby="drive-status"
-                disabled
-              >
-                Connect Google Drive
-              </button>
-            ) : settings.driveStatus === "connected" ? (
-              <button
-                type="button"
-                className="button button-text"
-                disabled={busy}
-                onClick={disconnect}
-              >
-                Disconnect
-              </button>
-            ) : (
-              <a
-                className="button button-primary"
-                href={`/api/gallery/drive/connect?weddingId=${weddingId}`}
-              >
-                {settings.driveStatus === "reconnect"
-                  ? "Reconnect Google Drive"
-                  : "Connect Google Drive"}
-              </a>
-            )}
+      <section className={styles.storage} aria-label="Gallery storage">
+        <div>
+          <strong>{storageAmount(usage.bytes)} of 1 GB used</strong>
+          <span>{storageAmount(usage.available)} available</span>
+        </div>
+        <meter
+          min={0}
+          max={maxWeddingBytes}
+          value={usage.bytes}
+          aria-label="Wedding storage used"
+        />
+        <p>
+          {usage.reserved > 0 &&
+            `Includes ${storageAmount(usage.reserved)} reserved for uploads. `}
+          Photos stay until you delete them.
+        </p>
+        {removals.map((item) => (
+          <div key={item.id}>
+            <span>Removal pending for {item.name}</span>
+            <button
+              type="button"
+              className="button button-text"
+              disabled={photoBusy}
+              onClick={() => retryRemoval(item.id)}
+            >
+              Retry removal
+            </button>
           </div>
-          <div className={styles.driveFilters}>{reviewFilters}</div>
-        </section>
-      )}
+        ))}
+      </section>
       {creator && (
         <section
           className={styles.guestControl}
@@ -428,7 +406,7 @@ export function TeamGallery({
       <p className={styles.uploadStatus} role="status">
         {notice}
       </p>
-      {!creator && reviewFilters}
+      {reviewFilters}
       <nav className={styles.filters} aria-label="Filter photos by event">
         {[
           { id: undefined, name: "All events" },
@@ -479,11 +457,27 @@ export function TeamGallery({
       ) : (
         <section className={styles.empty}>
           <WorkspaceIcon name="gallery" />
-          <h2>{filter ? "No photos here yet" : "No wedding photos yet"}</h2>
+          <h2>
+            {cursor
+              ? "No more photos"
+              : moderation
+                ? {
+                    PENDING: "No photos pending review",
+                    APPROVED: "No approved photos yet",
+                    REJECTED: "No rejected photos",
+                  }[moderation]
+                : filter === "other"
+                  ? "No general memories yet"
+                  : filter
+                    ? "No photos for this event"
+                    : "No wedding photos yet"}
+          </h2>
           <p>
             {cursor
               ? "Return to the first page to see the latest photos."
-              : "Upload photos from the wedding or share the private guest upload link."}
+              : moderation
+                ? "Choose another review filter to see more photos."
+                : "Upload photos from the wedding or share the private guest upload link."}
           </p>
           {cursor ? (
             <a

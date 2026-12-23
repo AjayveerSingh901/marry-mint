@@ -1,8 +1,79 @@
-# marry-mint · Database Design Document
+# Marry Mint database design
 
-> **Design baseline.** For current implementation and verification, see the
-> [repository guide](README.md) and [feature inventory](PROJECT_STATUS.md#current-feature-inventory).
-> Historical implementation notes may describe a different checkout.
+[Collections](#implemented-collections) · [Integrity](#integrity-rules) ·
+[Photo lifecycle](#photo-lifecycle) · [Original schemas](#original-design-baseline)
+
+## Implemented collections
+
+MongoDB Atlas stores domain records. Mongoose models declare constraints
+and indexes. The server opens a shared connection lazily and domain storage
+initializers prepare collections and indexes explicitly. Use the model links
+for exact field types, defaults and compound index order.
+
+| Model source | Collections | Key relationships and constraints |
+| --- | --- | --- |
+| [Authentication](../src/modules/auth/server/models.ts) | `users`, `sessions`, `password_reset_tokens`, `auth_rate_limits` | Unique normalized email and token hashes. TTL cleanup for sessions, reset tokens and counters |
+| [Weddings](../src/modules/weddings/server/models.ts) | `weddings`, `wedding_memberships` | Unique membership by user. Wedding owns gallery settings, website slug and livestream settings |
+| [Team](../src/modules/team/server/model.ts) | `wedding_member_invitations` | Unique token hash and one pending invitation per wedding and normalized email |
+| [Events](../src/modules/events/server/model.ts) | `events` | Wedding-scoped schedule and archive state |
+| [Tasks](../src/modules/tasks/server/model.ts) | `tasks` | Wedding ownership, optional event, due date and completion status |
+| [Guests](../src/modules/guests/server/model.ts) | `guests` | Unique invitation token, selected events and group RSVP |
+| [Vendors](../src/modules/vendors/server/model.ts) | `vendors` | Wedding directory with archived records and agreed prices |
+| [Expenses](../src/modules/expenses/server/model.ts) | `expenses` | Positive integer INR paise with optional event and vendor references |
+| [Gallery](../src/modules/gallery/server/model.ts) | `s3_photos` | One upload reservation per unique upload key and a unique object key |
+
+Notifications derive from existing records. Email jobs and discovery data
+in the original collection plan are future design. The former `photos`
+collection remains outside the fresh gallery. No migration or purge is implied.
+
+## Integrity rules
+
+- Resolve tenant ownership from current membership or a narrowly scoped guest
+  token. Include wedding ID in resource queries and validate every reference.
+  Serialize membership changes that could remove the final Admin.
+- Check session and reset expiry at use time even when TTL indexes exist.
+  Store session, reset and team invitation token hashes. Stable guest invitation
+  and gallery sharing links are scoped exceptions under API sections 44 and 108.
+  Exclude their secrets from ordinary responses.
+- Keep calendar-only deadlines distinct from timed events. Store money in
+  integer paise and derive paid totals from expenses. A vendor quote is separate.
+
+## Photo lifecycle
+
+1. Under the wedding transaction lock, sum `sizeBytes` for READY and DELETING photos and
+   PENDING reservations until `expiresAt`. Add the requested
+   bytes and reject totals over 1,000,000,000. Moderation does not change usage.
+2. Save a PENDING row with scoped wedding, optional event, uploader type,
+   membership where applicable, filename, MIME type and byte size. Both
+   `uploadKey` and `objectKey` initially identify the staging object.
+3. After verification, keep `uploadKey` for confirmation retries and switch
+   `objectKey` to the final key. Publish READY only after rechecking the
+   reservation. Separate moderation values are PENDING, APPROVED and REJECTED.
+4. Cancellation changes only the matching PENDING reservation to CANCELLED.
+   For up to 24 hours after expiry an uncancelled upload can still confirm if
+   the bytes fit again under the wedding lock.
+5. Persist DELETING before removing the object. A retry can resume from
+   DELETING. Only DELETED releases the removed photo's space. Keep the
+   tombstone. No TTL removes published photos.
+
+The quota index orders wedding ID, status, expiry and size to support the sum.
+Use the opt-in query check before considering persistent byte counters.
+The gallery indexes support wedding and status queries, optionally narrowed
+by moderation or event, with creation time and ID for stable pagination.
+See the [service](../src/modules/gallery/server/gallery.service.ts) for
+transaction boundaries and the [system flow](SYSTEM_DESIGN.md#private-gallery)
+for object handling.
+
+## Original design baseline
+
+<details>
+<summary>Expand the original numbered requirements, examples and amendments</summary>
+
+This section preserves the original design for traceability. Its status labels
+refer to the design at the time. Keep requirements that remain in scope.
+Use the current sections above for implemented behavior. Record unresolved
+differences in the [decision register](APP_ARCHITECTURE.md#source-documents-and-unresolved-decisions)
+before changing behavior. A later date alone does not settle a conflict.
 
 > **Version:** V1  
 > **Database:** MongoDB Atlas  
@@ -3242,3 +3313,5 @@ READY record. Staging cleanup after successful confirmation is best effort.
 Abandoned/replayed staging objects and ambiguous-write/cleanup-failure orphans
 require a future reconciliation process; do not add a TTL that drops the only
 metadata reference before object cleanup. No automated orphan cleanup is claimed.
+
+</details>

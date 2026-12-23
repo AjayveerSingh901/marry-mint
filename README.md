@@ -7,20 +7,17 @@ The application is built with Next.js App Router, TypeScript, Tailwind CSS,
 MongoDB Atlas/Mongoose, and database-backed authentication. The public website
 is [marrymint.site](https://marrymint.site).
 
-Implemented features include:
+## Start here
 
-- Registration, login/logout, password recovery, and wedding onboarding.
-- Protected wedding dashboard, Events, Tasks, Guests, Invitations & RSVP,
-  Wedding Team, Expenses, and My Vendors.
-- Private Gallery with R2 or creator-owned Google Drive storage, guest photo
-  uploads, and Admin review.
-- Standalone guest Watch Live page, Notifications, Settings, and public
-  Terms and Privacy pages.
+| Goal                              | Guide                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Start the app                     | [Requirements](#requirements), [local setup](#run-locally) and [configuration](#configuration) |
+| Find a feature or design decision | [Documentation map](docs/README.md#documentation-map)                                          |
+| Resume work on `dev`              | [Delivery tracker](docs/PROJECT_STATUS.md#delivery-tracker) and [agent guidance](AGENTS.md)    |
+| Check and deliver changes         | [Commands](#commands) and [development workflow](docs/DEVELOPMENT_WORKFLOW.md)                 |
 
-For current feature status, verification history, and remaining work, read
-[PROJECT_STATUS.md](docs/PROJECT_STATUS.md). See
-[APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md) for design decisions and
-[AGENTS.md](AGENTS.md) when starting work in a new AI coding session.
+Use the [feature inventory](docs/PROJECT_STATUS.md#current-feature-inventory)
+to distinguish implemented flows, pending verification and planned features.
 
 ## Requirements
 
@@ -59,36 +56,6 @@ Set the correct origin before building for a published environment.
 .env.local is ignored by Git. NEXT_PUBLIC_ settings are public; never use that
 prefix for secrets.
 
-### Local Gallery storage
-
-Set `R2_LOCAL_SIMULATOR=true` in `.env.local`. From the repository root, run
-`npm.cmd run r2:dev` in one terminal and `npm.cmd run dev` in another. Open
-`http://localhost:3000/app/gallery` and sign in with a development account.
-To try the guest link, open it in a private window on the same computer.
-
-Wrangler binds to `127.0.0.1:8787` and keeps photos in the ignored
-`.wrangler/marry-mint-r2` directory. This setup uses a simulated bucket and
-requires no Cloudflare account or payment details. Use sample photos with
-the development database because it stores references to these local files.
-With the simulator running, `npm.cmd run r2:check` tests storage without
-accessing MongoDB.
-
-### Google Drive for Gallery
-
-Enable the Google Drive API in your Google Cloud project and create an OAuth
-web application. Register the app origin followed by
-`/api/gallery/drive/callback` as an authorized redirect URI. For local
-development, use `http://localhost:3000/api/gallery/drive/callback`.
-If the OAuth app is in testing mode, add the wedding creator's Google account
-as a test user.
-
-Set `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, and
-`GOOGLE_DRIVE_ENCRYPTION_KEY` in the server environment. Use a separate
-random 32-byte hex value for the encryption key and keep it private.
-Restart the development server, sign in as the wedding creator, and use
-**Connect Google Drive** in Gallery. Google OAuth apps in testing may require
-the creator to reconnect when the test refresh token expires.
-
 ### Development database
 
 Set MONGODB_URI to the completed Atlas connection string in .env.local. Include
@@ -120,8 +87,8 @@ The server-only connection is opened lazily by connectDatabase() in
 src/server/db/connection.ts. The homepage and /api/health continue to work without
 database credentials. Initial connection failures allow a later request to retry.
 Pool size is capped at 10, with a 10-second server-selection timeout. Collection
-and index auto-creation are disabled; introduce models and index setup with the
-features that use them.
+and index auto-creation are disabled. Domain initializers prepare the required
+collections and indexes.
 
 ### Account creation
 
@@ -155,18 +122,37 @@ registration and transaction rollback, and remove their own accounts/sessions.
 Required indexes remain in the test database and rate counters expire through TTL.
 The separate npm run db:check remains read-only.
 
-### Email and hosted photo storage
+### Email
 
 Resend sends team invitation and password-reset email. Configure
 `RESEND_API_KEY` and `RESEND_FROM_EMAIL` for these flows. Use a verified sender
 and the correct application origin. Guest invitation and reminder sharing
 currently uses private links and manual WhatsApp handoff.
 
-For hosted R2 uploads, configure `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
-`R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME`. Follow the private-bucket,
-CORS, and staging lifecycle setup in the Gallery section of
-[APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md).
-Google Places discovery and automated email jobs remain future features.
+### Private gallery storage
+
+Set `S3_BUCKET_NAME=marry-mint-gallery-dev-8c47e2` and `S3_REGION=ap-south-1`
+in the ignored `.env.local`. Set server-only `S3_ACCESS_KEY_ID` and
+`S3_SECRET_ACCESS_KEY`, plus `S3_SESSION_TOKEN` for temporary credentials.
+Restart development and open `http://localhost:3000/app/gallery`. The dev
+bucket allows CORS PUT with Content-Type from that origin only. Keep public
+access blocked and ACLs disabled. The [two-day staging lifecycle rule](scripts/s3/staging-lifecycle.json)
+expires temporary objects under `staging/` only. Never expire `weddings/`. Use a separate production
+bucket and credentials. Grant only s3:GetObject, s3:PutObject and s3:DeleteObject
+on the bucket's `staging/*` and `weddings/*` objects.
+
+Each wedding has 1 GB (1,000,000,000 bytes) including unexpired reservations
+for up to ten minutes and photos pending removal. Late confirmations can
+retry for 24 more hours subject to available space. Confirmed photos have no expiry.
+
+Two opt-in checks write temporary fixtures and attempt cleanup. Run only
+against confirmed test targets. `npm run s3:check` exercises localhost CORS,
+upload, copy, read and delete on the Mumbai development bucket.
+`npm run gallery:check` uses `MONGODB_TEST_URI` and
+`MONGODB_TEST_DB_NAME=marry_mint_test` on a transaction-capable MongoDB
+instance to test concurrent reservations and report query execution stats.
+
+The fresh gallery uses `s3_photos`. Legacy records and objects stay untouched.
 
 ## Commands
 
@@ -181,8 +167,6 @@ Google Places discovery and automated email jobs remain future features.
 | npm run test:watch   | Run unit tests in watch mode                          |
 | npm run db:check     | Verify configured database access and authentication  |
 | npm run auth:check   | Verify isolated registration and transaction behavior |
-| npm run r2:dev       | Start the local Wrangler R2 simulator                 |
-| npm run r2:check     | Verify local R2 storage operations                    |
 | npm run check        | Run formatting, lint, types, and tests                |
 | npm run build        | Build for production                                  |
 | npm run start        | Serve the production build                            |
@@ -210,6 +194,13 @@ GitHub Actions runs npm ci, npm run check, and npm run build for pushes and pull
 requests. These checks need no secrets. The workflow will run after the repository
 changes are committed and pushed to GitHub.
 
+## Development and delivery
+
+Work on `dev`. Follow [implementation, review, fixes, manual testing and delivery](docs/DEVELOPMENT_WORKFLOW.md)
+in order. Record results in the [tracker](docs/PROJECT_STATUS.md#delivery-tracker).
+Obtain owner acceptance and authorization before committing or pushing.
+Production deployment requires separate approval.
+
 ## Structure
 
 ```text
@@ -217,7 +208,7 @@ src/app/              Pages, layouts, global styles, and REST route handlers
 src/server/config/    Validated application configuration
 src/server/db/        Server-only MongoDB connection and connection checks
 src/server/http/      API response and error handling
-src/modules/         Application domain components, contracts and server logic
+src/modules/          Application domain components, contracts and server logic
 docs/                 Product/design sources and application decisions
 .github/workflows/    Automated checks
 ```
@@ -234,8 +225,8 @@ for coding-agent conventions.
 ## Troubleshooting
 
 - If npm.ps1 is blocked in PowerShell, use npm.cmd.
-- If port 3000 is busy, use npm run dev -- --port 3001. Set NEXT_PUBLIC_APP_URL
-  to http://localhost:3001 if you configure an explicit origin.
+- For gallery uploads, free port 3000 and use `http://localhost:3000`.
+  Other ports and loopback IP addresses are outside the development CORS rule.
 - If configuration is rejected, check NEXT_PUBLIC_APP_URL and restart the server.
   Error messages identify the setting without echoing its value.
 - After dependency changes, use npm install and commit the updated lockfile.

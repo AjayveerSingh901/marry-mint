@@ -48,27 +48,6 @@
   align-items: center;
   background: #f4efe6;
 }
-.driveHeading,
-.driveFilters {
-  grid-column: 1 / -1;
-}
-.driveHeading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px 20px;
-}
-.driveFilters {
-  padding-top: 14px;
-  border-top: 1px solid #e2d6c5;
-}
-.unavailableDriveButton {
-  border: 1px solid #c9bfaf;
-  background: #eee8dd;
-  color: #635a4c;
-  cursor: not-allowed;
-}
 .toggle {
   display: inline-flex;
   min-height: 44px;
@@ -386,4 +365,29 @@
     margin: auto 0 0;
     border-radius: 18px 18px 0 0;
   }
+}
+
+.storage {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px;
+  background: #f4efe6;
+  border-radius: 12px;
+  color: #00408b;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.storage div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.storage meter {
+  width: 100%;
+  height: 14px;
+}
+.storage p {
+  color: #505766;
 }

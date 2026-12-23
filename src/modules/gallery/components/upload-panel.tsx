@@ -194,17 +194,30 @@ export function UploadPanel({
               "POST",
               weddingId ? { ...info, expectedWeddingId: weddingId } : info,
             );
-            if (controller.signal.aborted) break;
-            await putPhoto(
-              reservation.uploadUrl,
-              item.file,
-              (progress) => update(item.id, { progress }),
-              controller.signal,
-            );
-            confirmation = confirmPhotoInput.parse({
+            const pending = confirmPhotoInput.parse({
               ...info,
               objectKey: reservation.objectKey,
             });
+            try {
+              if (controller.signal.aborted)
+                throw new UploadError("Upload cancelled.");
+              await putPhoto(
+                reservation.uploadUrl,
+                item.file,
+                (progress) => update(item.id, { progress }),
+                controller.signal,
+              );
+            } catch (error) {
+              // A failed PUT cannot be confirmed by this client. Release its
+              // hold now, or let the short reservation expire if offline.
+              await galleryRequest(
+                `${base}/upload-url`,
+                "DELETE",
+                pending,
+              ).catch(() => undefined);
+              throw error;
+            }
+            confirmation = pending;
             update(item.id, { confirmation });
           }
           if (controller.signal.aborted) break;
@@ -280,7 +293,8 @@ export function UploadPanel({
           }}
         />
         <p>
-          JPEG, PNG, or WebP. Up to 10 MiB per photo and 20 photos per batch.
+          Still JPEG, PNG or WebP. Up to 10 MiB and 64 megapixels per photo, 20
+          photos per batch.
         </p>
       </div>
       <label className={styles.field}>
@@ -288,7 +302,7 @@ export function UploadPanel({
         <select
           value={eventId}
           onChange={(event) => setEventId(event.target.value)}
-          disabled={busy}
+          disabled={busy || items.some((item) => item.confirmation)}
         >
           <option value="">General memories</option>
           {events.map(({ id, name }) => (

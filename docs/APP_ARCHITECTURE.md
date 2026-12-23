@@ -1,190 +1,23 @@
-# marry-mint application architecture
+# Marry Mint application architecture
 
-## Agreed starting point
+Use this guide to locate code, enforce access rules and reconcile design
+decisions. See [system design](SYSTEM_DESIGN.md) for infrastructure,
+[status](PROJECT_STATUS.md) for verification and the [workflow](DEVELOPMENT_WORKFLOW.md)
+for delivery stages.
 
-Confirmed with the project owner on 15 November 2026:
+## Implementation map
 
-- This is a fresh build; the checkout initially contained only four design docs.
-- Use npm with a committed lockfile.
-- Use Tailwind CSS.
-- Include basic checks and CI from the scaffold; expand tests with each feature.
-- Run the scaffold without external credentials. Connect Atlas with authentication.
+| To change              | Start here                                                      | Check next                                                                                           |
+| ---------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Pages and interactions | [App Router](../src/app)                                        | Domain components, contracts and accessibility                                                       |
+| HTTP behavior          | [Route handlers](../src/app/api)                                | [API inventory](API_DESIGN.md#implemented-endpoints), input validation and authorization             |
+| Business rules         | [Domain modules](../src/modules)                                | Services, repositories, models and colocated tests                                                   |
+| Storage and providers  | [Server infrastructure](../src/server)                          | Server configuration, [collections](DATABASE_DESIGN.md#implemented-collections) and failure handling |
+| Cross-domain policy    | [Decision register](#source-documents-and-unresolved-decisions) | [Product scope](PRD.md#feature-scope) and owner decisions                                            |
 
-The accepted system baseline is one TypeScript Next.js application, explicit REST
-route handlers, MongoDB Atlas/Mongoose, Zod, custom database sessions and cookies,
-R2 media, Resend email, Google Places discovery, and Vercel hosting/cron. There is
-no separate backend service. The initial scaffold introduced the foundation;
-the sections below record the subsequent implementation increments.
-
-## Current implementation
-
-- A responsive public marketing homepage based on the approved minimalist Stitch
-  desktop design, using Server Components for content and Tailwind-backed styles.
-- Page-specific components and typed sample content in src/app/_components.
-  The wedding dashboard, invitation, task, and RSVP previews use local sample data.
-- The 18 November 2026 homepage styling update matches the auth screens with ivory
-  surfaces, gold accents, blue actions, italic Newsreader headings, and DM Sans
-  body text. src/app/homepage.module.css scopes these visual treatments to Home.
-- Client Components handle mobile navigation and sign-out.
-  Sign in links to /login. Start planning links to /signup. FAQ uses native details/summary.
-- The homepage resolves its current session on the server. Authenticated visitors
-  get My workspace and Sign out navigation, with Open workspace actions in the
-  hero and closing section. Anonymous/expired sessions receive the sign-in/signup
-  actions. Only a boolean reaches homepage Client Components. Reading cookies
-  makes the homepage dynamically rendered; anonymous visits require no credentials.
-- A Server Component signup page at /signup with an interactive form and scoped,
-  Tailwind-backed CSS Module in src/modules/auth/components. The form provides
-  shared client/server validation, password visibility, and a working registration
-  request to POST /api/auth/signup.
-- A matching working sign-in page at /login with email/password validation and password
-  visibility. Both pages use AuthShell for their shared header, homepage link,
-  ceremonial panel, footer, and responsive styling. Account links connect the pages.
-- The public /terms and /privacy routes render static legal documents with a
-  shared Server Component. Home, auth, and workspace Settings link to the same
-  routes. Signup links are informational and do not record consent or change
-  registration behavior.
-- The homepage footer links to the shared contact email and the official
-  Instagram profile. Its WhatsApp link prefills a message with the canonical
-  public homepage URL and leaves recipient selection and sending to the visitor.
-- Stitch wedding imagery in public/homepage and licensed, self-hosted Newsreader
-  and DM Sans fonts in src/app/fonts. Runtime and builds require no Stitch credentials.
-- Application origin validation with a local default and no required secrets.
-- GET /api/health: Node.js liveness, returning { data: { status: "ok" } }, no-store.
-- JSON success/error helpers. Unknown/internal errors expose generic messages.
-- TypeScript strict mode, Biome, Prettier, and Vitest.
-- Tests for configuration rejection and prevention of internal-error disclosure.
-- GitHub Actions checks and production build with no provider credentials.
-- Lazy server-only Mongoose connection, database configuration validation, and
-  credential-free unit tests for connection reuse and recovery. The opt-in
-  npm run db:check command verifies connectivity and database-user authentication.
-
-Account creation, login/logout, database sessions, wedding creation/editing/archival,
-and the protected dashboard at /app are implemented. Events, Tasks, and Guests have
-working persistence and dashboard integration. Wedding Team, guest RSVP, password
-reset, paid expenses, and the manual vendor directory are implemented. The
-private Gallery supports R2 and creator-owned Drive, guest links, moderation,
-and viewing/download controls. Live Wedding manages one YouTube link with an
-account-free guest watch page. Notifications and Settings have dedicated routes.
-
-Read [PROJECT_STATUS.md](PROJECT_STATUS.md) for feature status, recorded owner
-acceptance, production verification, pending tests, and limitations. The
-Wedding Website entry is hidden from navigation; the protected placeholder
-remains. Published wedding websites/themes, Google Places discovery, automated
-guest email delivery/reminders, and gallery QR sharing remain future scope.
-Historical milestone sections below describe the state when those increments
-were delivered; current source and later explicitly scoped decisions determine
-the implementation.
-
-## Database connection preparation
-
-Approved as a separate authentication preparation step on 16 November 2026.
-Mongoose is installed with the npm lockfile. src/server/config/database.ts validates
-MONGODB_URI and an explicit MONGODB_DB_NAME when database access is requested.
-The development database name is marry_mint_dev. Public page rendering, the
-liveness endpoint, default tests, and production builds remain credential-free.
-
-src/server/db/connection.ts shares the pending connection across concurrent
-requests and development reloads. Failed initial attempts release the cache for a
-later retry, and explicitly closed connections can reconnect. A one-shot close
-listener invalidates the matching cached attempt. Transient disconnected events
-and readyState 0 preserve the existing client so its driver can reconnect. Failed
-initial attempts remove their close listener. Connections use a
-maximum pool of 10, a zero minimum pool, and a 10-second server-selection timeout.
-Command buffering, automatic collection creation, and automatic index creation
-are disabled. Add models and deliberate index setup with authentication and later
-domains. Driver connection errors are replaced with a message that omits secrets.
-
-The opt-in npm run db:check uses Vitest's database mode to run only the read-only
-connection integration check. It requires dedicated MONGODB_TEST_URI and
-MONGODB_TEST_DB_NAME settings, accepts only marry_mint_dev or marry_mint_test,
-and rejects NODE_ENV=production before opening a connection. Use a non-production
-cluster and a database user restricted to the selected non-production database.
-It never falls back to application database settings. The check calls the same
-connection helper with the validated target, pings MongoDB, confirms a database
-user is authenticated, and disconnects. Keep this separate from credential-free
-npm run check and CI. Configuration labels cannot independently verify cluster
-ownership; provision the dedicated URI and database-user permissions accordingly.
-
-Live Atlas verification passed on 16 November 2026 after the private credentials
-were corrected. The check confirmed connection reuse, ping, and an authenticated
-database user. Model, index, and data-write verification will accompany the
-features that introduce them.
-
-## Public homepage milestone
-
-Approved on 16 November 2026. The homepage includes navigation, hero, sample
-wedding dashboard, wedding imagery, planning workflows, invitation/RSVP previews,
-feature summaries, FAQ, and closing action/footer. Its content describes planned
-V1 capabilities. Sample names, dates, tasks, and counts are illustrative.
-
-Feature claims follow the existing V1 scope. WhatsApp sharing is manual, RSVP
-reminders use email, and expenses track amounts paid and outstanding. The homepage
-does not advertise realtime updates, automated WhatsApp messages, budget limits,
-payment milestones, or event-specific member permissions. Unsupported popularity
-and pricing claims from the design were omitted.
-
-The wordmark uses Newsreader with a small CSS wedding-ring motif. Mobile layouts
-adapt the approved desktop composition. Start planning now opens the signup UI;
-Sign in now opens /login. Sample homepage preview controls are rendered
-as static illustrations. Backend integrations remain separate feature milestones.
-
-The invitation and organiser previews share guest-specific invited events from
-the same sample data. Escape dismisses an open dialog before the mobile menu,
-preserving focus restoration. Dark sections use a light keyboard-focus outline;
-dialogs retain the blue outline on their light surface.
-
-## Signup UI milestone
-
-Approved on 16 November 2026 from Stitch project 13100345171131312670, screen
-069887663e3746399711634f6ee71a17, Editorial Atelier Sign Up. The responsive page
-preserves the form, ceremonial panel, and footer. Its header uses the shared
-homepage Brand component with interlocking rings and matching typography after
-the logo consistency correction on 16 November 2026. It reuses the
-existing self-hosted fonts and adds no provider dependency. The Coming soon dialog
-component moved to src/components because both public routes use it.
-
-The original UI preview validated an eight-character letter/number password rule.
-The registration milestone below supersedes that rule with the agreed 15-character
-minimum. The owner removed the design's
-Default, Focus, Loading, and Error demo controls on 16 November 2026.
-Validation errors follow form submission. The registration milestone now connects
-successful submission to account persistence and a database-backed session.
-
-Signup fields and the submit button render disabled. A client mount effect enables
-them after hydration attaches the submit handler. This blocks native credential
-submission while JavaScript is unavailable or hydration is pending. The hydrated
-form continues to prevent native submission and uses the documented REST endpoint.
-
-Preview notices were removed as registration and sign-in became working features.
-
-The approved screen's concierge, seating, complimentary invitation, and Udaipur &
-London attribution copy is retained for visual review. These claims require content
-review against V1 scope and confirmed business details. They establish no delivered
-concierge, seating, pricing, or location capability.
-
-On 16 November 2026, the owner requested removal of the design's Atelier wording.
-Signup now uses Marry Mint branding, Create account, Creating your account, and
-Already have an account throughout the form and footer.
-
-## Sign-in UI milestone
-
-The initial sign-in UI was added on 17 November 2026 to match signup. Its client-only
-validation trims email and requires an existing password without applying signup
-length/composition rules. Password characters are preserved exactly. The form
-renders disabled until hydration attaches its submit handler. Valid submission
-initially displayed preview feedback. The working login/logout milestone below
-supersedes that preview behavior. Forgot password opens a Coming soon dialog.
-An upfront notice above the fields explains the preview and requests sample
-credentials. Both inputs reference the notice for assistive technology, and their
-placeholders reinforce sample use.
-Desktop/mobile homepage links and signup's Sign in link use /login. Create an
-account links back to /signup. This increment adds no authentication endpoint,
-session, database writes, or dependencies. The registration milestone below records
-the subsequent agreement on authentication choices.
-
-On 17 November 2026, the owner changed Return to Home on both authentication
-pages to the homepage URL / without a section fragment, superseding the earlier
-hero-targeted navigation choice.
+Read the boundaries first. Domain sections record implementation decisions
+in context, including earlier increments. Use the current route and schema
+inventories when an older example describes only part of a flow.
 
 ## Code organization
 
@@ -257,6 +90,70 @@ Registration uses the agreed Argon2id, fixed seven-day sessions, and HMAC-SHA-25
 token hashing choices. Successful password reset revokes all existing sessions
 for that account. Wedding membership authorization accompanies onboarding and
 wedding-domain features.
+
+## Source documents and unresolved decisions
+
+PRD.md defines product requirements; SYSTEM_DESIGN.md defines architecture;
+DATABASE_DESIGN.md defines persistence; API_DESIGN.md defines HTTP contracts.
+Respect explicitly scoped amendments and record conflicts instead of using an
+unqualified document hierarchy or assuming newer dates always win.
+
+The owner confirmed a fresh build. September notes describing completed code,
+existing tests/rate counters, or approved Stitch artwork are historical design
+context, not evidence of existing implementation. No matching artwork or code was
+present in the initial scaffold. The public homepage now uses artwork fetched from
+the owner's Stitch project. Carry useful requirements forward and reconcile them
+before each feature.
+
+| Issue                          | Required treatment                                                                                                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest tokens                   | API sections 44/108 explicitly introduce stable stored sharing secrets; session/reset/member tokens remain hashed. Ordinary CRUD must not disclose guest tokens.                                                                      |
+| Gallery tokens                 | Resolved for wedding creation by the explicit exception in API section 108. Store a stable high-entropy token with select:false and exclude it from ordinary DTOs. Earlier hash-only gallery storage is superseded within this scope. |
+| Token hashing                  | Sessions and team invitations use purpose-separated HMAC-SHA-256 with SESSION_SECRET. The password recovery section records the implemented reset-token scheme.                                                                       |
+| Photos                         | The gallery model stores PENDING/CANCELLED/READY/DELETING/DELETED for file lifecycle and a separate moderation field for guest visibility. Deletion retains a hidden metadata tombstone.                                              |
+| Gallery storage                | The S3-only decision replaces R2 and Drive for all new gallery operations. Use a fresh collection and a 1 GB byte quota. Keep legacy data untouched.                                                                                  |
+| Task sorting                   | Resolved by the owner on 19 November 2026: main list uses newest creation first, with ID tie-breaker. Dashboard deadlines use dueDate ascending.                                                                                      |
+| Cron                           | The API specifies POST while Vercel Cron invokes GET. Reconcile invocation and secret verification before email jobs.                                                                                                                 |
+| Import and analytics           | The PRD mentions imports and future metrics; import contracts are absent and technical docs exclude product analytics. Clarify release scope before adding either.                                                                    |
+| Existing infrastructure claims | The supplied documents describe earlier infrastructure in a separate historical context. Inspect the current implementation and tests for rate limits, request guards, UI assets and provider checks.                                 |
+
+Keep deferred work out of the runtime until its scope and contracts are agreed.
+
+## Configuration and tooling
+
+Node.js 22 is the development/CI line, with 22.20.0 as the baseline. npm manages
+dependencies, and package-lock.json records the resolved installation. .env.local
+is ignored; .env.example contains only public placeholders and instructions.
+NEXT_PUBLIC_APP_URL is a public HTTP(S) origin, defaulting to localhost:3000.
+Provider configuration is introduced and validated with its first actual use.
+
+The Turbopack root is explicitly this repository. Automatic Next.js agent-rule
+rewrites are disabled so development startup preserves the maintained AGENTS.md;
+that file still directs agents to the installed version's bundled Next.js guides.
+
+Biome checks recommended code, React, and Next.js rules; Prettier handles formatting. The four
+supplied source documents are excluded from automatic formatting. npm run check
+runs formatting, linting, Next.js type generation/tsc, and Vitest. The production
+build runs separately. GitHub Actions mirrors those commands after npm ci.
+
+Vitest covers server logic and selected component rendering in Node.
+Record browser checks separately from unit tests.
+Database integration tests must use an isolated test database supporting the
+transactions under test; provider tests must be separately opt-in. Default checks
+must remain credential-free. Default tests use mocks; db:check and auth:check
+separately verify Atlas behavior. Provider checks accompany their features.
+
+## Atlas connection recovery
+
+On 17 November 2026, recurring sign-in failures returned HTTP 500 after the
+10-second MongoDB selection timeout. Direct read-only checks showed
+ReplicaSetNoPrimary and TLS alert errors with default address selection. Repeated
+IPv4 connections authenticated and passed ping. connectDatabase now sets family=4
+while retaining TLS verification, the existing application database, and the
+cached reconnecting client. This deployment choice requires IPv4 reachability.
+After restart, a synthetic invalid sign-in returned INVALID_CREDENTIALS (401),
+confirming database access through the normal authentication endpoint. Successful
+sign-in with the owner's credentials remains for manual confirmation.
 
 ## Account creation milestone
 
@@ -340,6 +237,27 @@ database visible in Compass, currently marry_mint_dev. App requests consistently
 use MONGODB_URI/MONGODB_DB_NAME. Default tests use mocks and local cryptography;
 the optional isolated database check commands remain separate and require an
 explicit request before use. No test-database operation is part of this increment.
+
+## Password recovery
+
+The sign-in recovery link opens `/forgot-password`, and the email opens
+`/reset-password`. The forgotten-password API rate limits normalized email
+requests before returning the same confirmation for known and unknown accounts.
+The account lookup and Resend delivery run after the response. The existing
+Resend provider configuration is shared with team invitations. Sending domains
+should keep click tracking disabled for private links.
+
+The reset token is random, expires after 30 minutes, and is stored as a
+purpose-separated HMAC-SHA-256 hash. The email puts the raw token in the URL
+fragment, and the client submits it in same-origin JSON for validation and
+reset. Checking a link leaves it usable. A usable token is required before
+charging the per-token and shared recovery quotas. Well-formed rejected tokens
+use a dedicated quota for each action. A successful reset uses a transaction
+to consume the token, replace the Argon2id password hash, advance the account's
+password version, and delete the account's sessions. Other outstanding reset
+links and sessions bound to the old version are then unusable, including a
+session created by a login racing the reset. Earlier accounts and sessions
+without a stored version use version zero.
 
 ## Wedding creation and initial membership
 
@@ -719,91 +637,6 @@ can archive the wedding. A separate last-Admin check guards older records and
 concurrent writes. Removing a member deletes their membership and keeps their
 account and session. Workspace access is rechecked on the next request.
 
-## Source documents and unresolved decisions
-
-PRD.md defines product requirements; SYSTEM_DESIGN.md defines architecture;
-DATABASE_DESIGN.md defines persistence; API_DESIGN.md defines HTTP contracts.
-Respect explicitly scoped amendments and record conflicts instead of using an
-unqualified document hierarchy or assuming newer dates always win.
-
-The owner confirmed a fresh build. September notes describing completed code,
-existing tests/rate counters, or approved Stitch artwork are historical design
-context, not evidence of existing implementation. No matching artwork or code was
-present in the initial scaffold. The public homepage now uses artwork fetched from
-the owner's Stitch project. Carry useful requirements forward and reconcile them
-before each feature.
-
-| Issue                          | Required treatment                                                                                                                                                                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guest tokens                   | API sections 44/108 explicitly introduce stable stored sharing secrets; session/reset/member tokens remain hashed. Ordinary CRUD must not disclose guest tokens.                                                                      |
-| Gallery tokens                 | Resolved for wedding creation by the explicit exception in API section 108. Store a stable high-entropy token with select:false and exclude it from ordinary DTOs. Earlier hash-only gallery storage is superseded within this scope. |
-| Token hashing                  | Sessions and team invitations use purpose-separated HMAC-SHA-256 with SESSION_SECRET. The password recovery section records the implemented reset-token scheme.                                                                       |
-| Photos                         | The gallery model stores PENDING/READY/DELETED for file lifecycle and a separate moderation field for guest visibility. Deletion retains a hidden metadata tombstone.                                                                 |
-| Task sorting                   | Resolved by the owner on 19 November 2026: main list uses newest creation first, with ID tie-breaker. Dashboard deadlines use dueDate ascending.                                                                                      |
-| Cron                           | The API specifies POST while Vercel Cron invokes GET. Reconcile invocation and secret verification before email jobs.                                                                                                                 |
-| Import and analytics           | The PRD mentions imports and future metrics; import contracts are absent and technical docs exclude product analytics. Clarify release scope before adding either.                                                                    |
-| Existing infrastructure claims | The supplied documents describe earlier infrastructure in a separate historical context. Inspect the current implementation and tests for rate limits, request guards, UI assets and provider checks.                                 |
-
-No speculative models, provider SDKs, databases, or fake success endpoints are
-added to resolve these decisions during the scaffold.
-
-## Atlas connection recovery
-
-On 17 November 2026, recurring sign-in failures returned HTTP 500 after the
-10-second MongoDB selection timeout. Direct read-only checks showed
-ReplicaSetNoPrimary and TLS alert errors with default address selection. Repeated
-IPv4 connections authenticated and passed ping. connectDatabase now sets family=4
-while retaining TLS verification, the existing application database, and the
-cached reconnecting client. This deployment choice requires IPv4 reachability.
-After restart, a synthetic invalid sign-in returned INVALID_CREDENTIALS (401),
-confirming database access through the normal authentication endpoint. Successful
-sign-in with the owner's credentials remains for manual confirmation.
-
-## Configuration and tooling
-
-Node.js 22 is the development/CI line, with 22.20.0 as the baseline. npm manages
-dependencies, and package-lock.json records the resolved installation. .env.local
-is ignored; .env.example contains only public placeholders and instructions.
-NEXT_PUBLIC_APP_URL is a public HTTP(S) origin, defaulting to localhost:3000.
-Provider configuration is introduced and validated with its first actual use.
-
-The Turbopack root is explicitly this repository. Automatic Next.js agent-rule
-rewrites are disabled so development startup preserves the maintained AGENTS.md;
-that file still directs agents to the installed version's bundled Next.js guides.
-
-Biome checks recommended code, React, and Next.js rules; Prettier handles formatting. The four
-supplied source documents are excluded from automatic formatting. npm run check
-runs formatting, linting, Next.js type generation/tsc, and Vitest. The production
-build runs separately. GitHub Actions mirrors those commands after npm ci.
-
-Vitest currently covers server logic in Node. Add component testing when there
-are interactive components and Playwright when a complete user journey exists.
-Database integration tests must use an isolated test database supporting the
-transactions under test; provider tests must be separately opt-in. Default checks
-must remain credential-free. Default tests use mocks; db:check and auth:check
-separately verify Atlas behavior. Provider checks accompany their features.
-
-## Password recovery
-
-The sign-in recovery link opens `/forgot-password`, and the email opens
-`/reset-password`. The forgotten-password API rate limits normalized email
-requests before returning the same confirmation for known and unknown accounts.
-The account lookup and Resend delivery run after the response. The existing
-Resend provider configuration is shared with team invitations. Sending domains
-should keep click tracking disabled for private links.
-
-The reset token is random, expires after 30 minutes, and is stored as a
-purpose-separated HMAC-SHA-256 hash. The email puts the raw token in the URL
-fragment, and the client submits it in same-origin JSON for validation and
-reset. Checking a link leaves it usable. A usable token is required before
-charging the per-token and shared recovery quotas. Well-formed rejected tokens
-use a dedicated quota for each action. A successful reset uses a transaction
-to consume the token, replace the Argon2id password hash, advance the account's
-password version, and delete the account's sessions. Other outstanding reset
-links and sessions bound to the old version are then unusable, including a
-session created by a login racing the reset. Earlier accounts and sessions
-without a stored version use version zero.
-
 ## Wedding expenses
 
 The owner selected paid-only tracking on 24 November 2026. The ledger records
@@ -846,15 +679,13 @@ increment.
 
 ## Private wedding gallery
 
-The first Gallery release combines team and guest uploads at the owner's
-request. It uses the documented organiser photo lifecycle for both sources.
-Admins and Managers browse, filter, download, and remove photos from the
-private dashboard. The stable guest token opens an upload-only page with
-the wedding name and active event choices. Guest browsing and QR codes
-are outside this release. Guest uploads default to off. Turning them off
-blocks new guest reservations and confirmations, including confirmation
-from a page that was already open. A previously issued PUT can still
-reach private staging until its ten-minute link expires.
+The owner chose a fresh S3-only gallery on 22 December 2026. This supersedes
+the previous provider choices and 300-photo cap in the supplied designs.
+Existing wedding guest switches and tokens remain in effect. The new
+`s3_photos` collection excludes legacy data without deleting it. Admins and
+Managers browse, filter, download and remove team gallery photos. Guest
+uploads default to off. Closing uploads blocks reservations and confirmations.
+Issued links can still write to private staging for up to ten minutes.
 
 Gallery settings changes and team upload reservations include the wedding ID
 rendered by the dashboard.
@@ -862,61 +693,40 @@ The service compares it with the wedding from the current session and returns
 WEDDING_CHANGED (409) if the tab is stale. The current membership still
 determines write access.
 
-The browser sends JPEG, PNG, or WebP files directly to R2. The limit is
-10 MiB per photo, 20 per batch, and 300 ready photos or live reservations
-per wedding. Guest reservations also have a separate 60-per-wedding
-limit per 15 minutes. Team limits follow the organiser clarification.
-Photo metadata starts pending. Confirmation checks the staged object's
-length, MIME, and format signature and copies the verified version to an
-independent final key. Only ready records appear in team lists. The team
-can see guest uploads after publication on the next gallery load. Removing
-a photo deletes its object and records a hidden tombstone.
+The browser sends JPEG, PNG, or WebP files directly to Amazon S3. The limit is
+10 MiB per photo, 20 per batch, and 1 GB (1,000,000,000 bytes) per wedding.
+The shared wedding lock serializes reservations and publication. READY and
+DELETING count toward usage, as do PENDING rows until the ten-minute upload
+deadline. A failed PUT requests cancellation. A cancelled row cannot publish.
+After expiry, confirmation can retry for 24 hours if the staging object exists
+and capacity is available again. Keep guest issuance at 60 per wedding per
+15 minutes. Show the team used, reserved and available bytes across all filters.
 
-Configure R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and
-R2_BUCKET_NAME in the server environment to use uploads. Use a private
-bucket and bucket-scoped read/write credentials. The bucket CORS policy
-must allow PUT with the Content-Type request header from the exact app
-origin. Use a lifecycle rule to expire the staging/ prefix after at least
-two days so it covers the confirmation retry window. Keep final keys
-outside that rule. Ambiguous final copies can still need reconciliation.
-The app can run with storage unconfigured and shows uploads as unavailable.
+Verify length, MIME, signature and a bounded Sharp decode of a single still
+image (64 million pixels maximum). Copy the original under an ETag condition.
+The team and guest media routes check access on every request and stream
+private S3 content with no-store. Browsers receive no signed read URLs.
+Removing a photo first persists DELETING. This hides the photo while keeping
+its bytes charged. A team member can retry the same DELETE to finish S3
+removal and persist DELETED after an interruption.
 
-For development, `R2_LOCAL_SIMULATOR=true` in `.env.local` selects a
-loopback-only Wrangler S3 endpoint. This option only applies to the Next.js
-development server. The simulator's locally scoped test credentials grant
-no hosted access. The smoke test uses disposable keys and exercises the
-same signing, verification, copy, download, and removal adapter as the
-Gallery. Local objects and MongoDB metadata are stored separately.
+The private Mumbai development bucket allows CORS PUT with Content-Type only
+from `http://localhost:3000`. Successful confirmations attempt staging cleanup.
+The enabled lifecycle rule expires only `staging/` after two days.
+Published `weddings/` objects never expire automatically. Ambiguous copies in
+that prefix may still need reconciliation. Legacy data remains untouched.
 
-## Creator-owned Drive and guest photo review
+## Guest photo review
 
-This increment adds a storage option and supersedes the earlier upload-only
-guest Gallery scope. The wedding's stored creator, who must still be an Admin,
-controls connection and guest access. Other Admins and Managers can view and
-download team media. Admins can approve and reject photos. Rejection keeps the
-photo private. Existing records without a review decision are pending.
+The wedding creator must still be an Admin to manage guest access.
+Other Admins and Managers can view and download team media. Admins can
+approve and reject photos. Rejection keeps the photo private.
 
 Guest upload and viewing switches are independent. Guest viewing queries and
 image requests require READY and APPROVED in the token's wedding. The download
 endpoint additionally checks the download switch. Viewable images can still be
 saved by a browser. Guest responses omit contributor details, storage keys,
-and Drive credentials.
-
-Drive uses an OAuth web client with openid and drive.file scopes, PKCE, and an
-encrypted short-lived intent tied to the creator's Marry Mint session. The
-encrypted refresh token is excluded from ordinary projections. Reconnect
-requires the same Google account. The app creates a private wedding folder and
-a staging subfolder. A server-issued Google resumable upload URL receives the
-binary. Confirmation checks file metadata and magic bytes before publishing.
-Drive previews and downloads require a fresh application authorization check.
-
-R2 remains available for weddings without a Drive connection. Existing R2
-objects stay with R2 after connecting Drive. Disconnecting pauses new Drive
-uploads and stops access to Drive media through Marry Mint until reconnected.
-The creator's files stay in Drive. Google may still accept bytes at previously
-issued upload URLs. These remain private and need a fresh application
-confirmation to appear in the Gallery. Abandoned Drive uploads can require
-manual cleanup.
+and storage credentials.
 
 ## Live Wedding
 
@@ -943,7 +753,7 @@ The following areas remain open. Confirm the next increment with the owner and
 reconcile the relevant design contracts before implementing it.
 
 - Release review: production provider setup and end-to-end checks for
-  password-reset email, Gallery/Drive/R2, guest Watch Live, Notifications and
+  password-reset email, Gallery/S3, guest Watch Live, Notifications and
   tenant/role permissions, concurrency and rollback.
 - Guest invitation and reminder email delivery, including the documented email
   job and scheduler decisions. Manual WhatsApp sharing is available.
@@ -955,6 +765,200 @@ reconcile the relevant design contracts before implementing it.
 Apply security, isolation, responsive behavior, errors, and meaningful tests to
 each owner-approved increment.
 
+## Historical implementation notes
+
+<details>
+<summary>Initial scaffold, earlier implementation snapshot and UI milestones</summary>
+
+These notes describe their original development stages. Use the
+[current inventory](PROJECT_STATUS.md#current-feature-inventory) for current coverage.
+
+## Agreed starting point
+
+Confirmed with the project owner on 15 November 2026:
+
+- This is a fresh build; the checkout initially contained only four design docs.
+- Use npm with a committed lockfile.
+- Use Tailwind CSS.
+- Include basic checks and CI from the scaffold; expand tests with each feature.
+- Run the scaffold without external credentials. Connect Atlas with authentication.
+
+The accepted system baseline is one TypeScript Next.js application, explicit REST
+route handlers, MongoDB Atlas/Mongoose, Zod, custom database sessions and cookies,
+Amazon S3 media, Resend email, Google Places discovery, and Vercel hosting/cron. There is
+no separate backend service. The initial scaffold introduced the foundation;
+the sections below record the subsequent implementation increments.
+
+## Earlier implementation snapshot
+
+- A responsive public marketing homepage based on the approved minimalist Stitch
+  desktop design, using Server Components for content and Tailwind-backed styles.
+- Page-specific components and typed sample content in src/app/_components.
+  The wedding dashboard, invitation, task, and RSVP previews use local sample data.
+- The 18 November 2026 homepage styling update matches the auth screens with ivory
+  surfaces, gold accents, blue actions, italic Newsreader headings, and DM Sans
+  body text. src/app/homepage.module.css scopes these visual treatments to Home.
+- Client Components handle mobile navigation and sign-out.
+  Sign in links to /login. Start planning links to /signup. FAQ uses native details/summary.
+- The homepage resolves its current session on the server. Authenticated visitors
+  get My workspace and Sign out navigation, with Open workspace actions in the
+  hero and closing section. Anonymous/expired sessions receive the sign-in/signup
+  actions. Only a boolean reaches homepage Client Components. Reading cookies
+  makes the homepage dynamically rendered; anonymous visits require no credentials.
+- A Server Component signup page at /signup with an interactive form and scoped,
+  Tailwind-backed CSS Module in src/modules/auth/components. The form provides
+  shared client/server validation, password visibility, and a working registration
+  request to POST /api/auth/signup.
+- A matching working sign-in page at /login with email/password validation and password
+  visibility. Both pages use AuthShell for their shared header, homepage link,
+  ceremonial panel, footer, and responsive styling. Account links connect the pages.
+- The public /terms and /privacy routes render static legal documents with a
+  shared Server Component. Home, auth, and workspace Settings link to the same
+  routes. Signup links are informational and do not record consent or change
+  registration behavior.
+- The homepage footer links to the shared contact email and the official
+  Instagram profile. Its WhatsApp link prefills a message with the canonical
+  public homepage URL and leaves recipient selection and sending to the visitor.
+- Stitch wedding imagery in public/homepage and licensed, self-hosted Newsreader
+  and DM Sans fonts in src/app/fonts. Runtime and builds require no Stitch credentials.
+- Application origin validation with a local default and no required secrets.
+- GET /api/health: Node.js liveness, returning { data: { status: "ok" } }, no-store.
+- JSON success/error helpers. Unknown/internal errors expose generic messages.
+- TypeScript strict mode, Biome, Prettier, and Vitest.
+- Tests for configuration rejection and prevention of internal-error disclosure.
+- GitHub Actions checks and production build with no provider credentials.
+- Lazy server-only Mongoose connection, database configuration validation, and
+  credential-free unit tests for connection reuse and recovery. The opt-in
+  npm run db:check command verifies connectivity and database-user authentication.
+
+Account creation, login/logout, database sessions, wedding creation/editing/archival,
+and the protected dashboard at /app are implemented. Events, Tasks, and Guests have
+working persistence and dashboard integration. Wedding Team, guest RSVP, password
+reset, paid expenses, and the manual vendor directory are implemented. The
+private Gallery uses Amazon S3, guest links, moderation,
+and viewing/download controls. Live Wedding manages one YouTube link with an
+account-free guest watch page. Notifications and Settings have dedicated routes.
+
+Read [PROJECT_STATUS.md](PROJECT_STATUS.md) for feature status, recorded owner
+acceptance, production verification, pending tests, and limitations. The
+Wedding Website entry is hidden from navigation; the protected placeholder
+remains. Published wedding websites/themes, Google Places discovery, automated
+guest email delivery/reminders, and gallery QR sharing remain future scope.
+Historical milestone sections below describe the state when those increments
+were delivered; current source and later explicitly scoped decisions determine
+the implementation.
+
+## Database connection preparation
+
+Approved as a separate authentication preparation step on 16 November 2026.
+Mongoose is installed with the npm lockfile. src/server/config/database.ts validates
+MONGODB_URI and an explicit MONGODB_DB_NAME when database access is requested.
+The development database name is marry_mint_dev. Public page rendering, the
+liveness endpoint, default tests, and production builds remain credential-free.
+
+src/server/db/connection.ts shares the pending connection across concurrent
+requests and development reloads. Failed initial attempts release the cache for a
+later retry, and explicitly closed connections can reconnect. A one-shot close
+listener invalidates the matching cached attempt. Transient disconnected events
+and readyState 0 preserve the existing client so its driver can reconnect. Failed
+initial attempts remove their close listener. Connections use a
+maximum pool of 10, a zero minimum pool, and a 10-second server-selection timeout.
+Command buffering, automatic collection creation, and automatic index creation
+are disabled. Add models and deliberate index setup with authentication and later
+domains. Driver connection errors are replaced with a message that omits secrets.
+
+The opt-in npm run db:check uses Vitest's database mode to run only the read-only
+connection integration check. It requires dedicated MONGODB_TEST_URI and
+MONGODB_TEST_DB_NAME settings, accepts only marry_mint_dev or marry_mint_test,
+and rejects NODE_ENV=production before opening a connection. Use a non-production
+cluster and a database user restricted to the selected non-production database.
+It never falls back to application database settings. The check calls the same
+connection helper with the validated target, pings MongoDB, confirms a database
+user is authenticated, and disconnects. Keep this separate from credential-free
+npm run check and CI. Configuration labels cannot independently verify cluster
+ownership; provision the dedicated URI and database-user permissions accordingly.
+
+Live Atlas verification passed on 16 November 2026 after the private credentials
+were corrected. The check confirmed connection reuse, ping, and an authenticated
+database user. Model, index, and data-write verification will accompany the
+features that introduce them.
+
+## Public homepage milestone
+
+Approved on 16 November 2026. The homepage includes navigation, hero, sample
+wedding dashboard, wedding imagery, planning workflows, invitation/RSVP previews,
+feature summaries, FAQ, and closing action/footer. Its content describes planned
+V1 capabilities. Sample names, dates, tasks, and counts are illustrative.
+
+Feature claims follow the existing V1 scope. WhatsApp sharing is manual, RSVP
+reminders use email, and expenses track amounts paid and outstanding. The homepage
+does not advertise realtime updates, automated WhatsApp messages, budget limits,
+payment milestones, or event-specific member permissions. Unsupported popularity
+and pricing claims from the design were omitted.
+
+The wordmark uses Newsreader with a small CSS wedding-ring motif. Mobile layouts
+adapt the approved desktop composition. Start planning now opens the signup UI;
+Sign in now opens /login. Sample homepage preview controls are rendered
+as static illustrations. Backend integrations remain separate feature milestones.
+
+The invitation and organiser previews share guest-specific invited events from
+the same sample data. Escape dismisses an open dialog before the mobile menu,
+preserving focus restoration. Dark sections use a light keyboard-focus outline;
+dialogs retain the blue outline on their light surface.
+
+## Signup UI milestone
+
+Approved on 16 November 2026 from Stitch project 13100345171131312670, screen
+069887663e3746399711634f6ee71a17, Editorial Atelier Sign Up. The responsive page
+preserves the form, ceremonial panel, and footer. Its header uses the shared
+homepage Brand component with interlocking rings and matching typography after
+the logo consistency correction on 16 November 2026. It reuses the
+existing self-hosted fonts and adds no provider dependency. The Coming soon dialog
+component moved to src/components because both public routes use it.
+
+The original UI preview validated an eight-character letter/number password rule.
+The registration milestone below supersedes that rule with the agreed 15-character
+minimum. The owner removed the design's
+Default, Focus, Loading, and Error demo controls on 16 November 2026.
+Validation errors follow form submission. The registration milestone now connects
+successful submission to account persistence and a database-backed session.
+
+Signup fields and the submit button render disabled. A client mount effect enables
+them after hydration attaches the submit handler. This blocks native credential
+submission while JavaScript is unavailable or hydration is pending. The hydrated
+form continues to prevent native submission and uses the documented REST endpoint.
+
+Preview notices were removed as registration and sign-in became working features.
+
+The approved screen's concierge, seating, complimentary invitation, and Udaipur &
+London attribution copy is retained for visual review. These claims require content
+review against V1 scope and confirmed business details. They establish no delivered
+concierge, seating, pricing, or location capability.
+
+On 16 November 2026, the owner requested removal of the design's Atelier wording.
+Signup now uses Marry Mint branding, Create account, Creating your account, and
+Already have an account throughout the form and footer.
+
+## Sign-in UI milestone
+
+The initial sign-in UI was added on 17 November 2026 to match signup. Its client-only
+validation trims email and requires an existing password without applying signup
+length/composition rules. Password characters are preserved exactly. The form
+renders disabled until hydration attaches its submit handler. Valid submission
+initially displayed preview feedback. The working login/logout milestone below
+supersedes that preview behavior. Forgot password opens a Coming soon dialog.
+An upfront notice above the fields explains the preview and requests sample
+credentials. Both inputs reference the notice for assistive technology, and their
+placeholders reinforce sample use.
+Desktop/mobile homepage links and signup's Sign in link use /login. Create an
+account links back to /signup. This increment adds no authentication endpoint,
+session, database writes, or dependencies. The registration milestone below records
+the subsequent agreement on authentication choices.
+
+On 17 November 2026, the owner changed Return to Home on both authentication
+pages to the homepage URL / without a section fragment, superseding the earlier
+hero-targeted navigation choice.
+
 ## Scaffold acceptance
 
 - A locked install, development server, welcome page, and liveness endpoint work.
@@ -965,3 +969,5 @@ each owner-approved increment.
 - README/AGENTS commands match actual scripts and document PowerShell npm.cmd use.
 - Existing source documents are preserved and no Git commit/push or deployment is
   part of this milestone.
+
+</details>

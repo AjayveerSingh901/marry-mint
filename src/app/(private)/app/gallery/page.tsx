@@ -15,7 +15,7 @@ export default async function GalleryPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { drive, ...filters } = await searchParams;
+  const filters = await searchParams;
   const view = await teamGalleryView(await gallerySession(), filters).catch(
     (error: unknown) => {
       if (error instanceof AppError && error.code === "VALIDATION_ERROR")
@@ -34,8 +34,9 @@ export default async function GalleryPage({
         weddingId={view.wedding.id}
         creator={view.wedding.isCreator && view.wedding.role === "ADMIN"}
         reviewer={view.wedding.role === "ADMIN"}
-        driveResult={typeof drive === "string" ? drive : undefined}
         settings={view.settings}
+        usage={view.usage}
+        removals={view.removals}
         events={view.events}
         photos={view.photos.data}
         total={view.photos.total}

@@ -6,7 +6,7 @@ import { ensureWeddingStorage } from "@/modules/weddings/server/storage";
 import { Photo } from "./model";
 
 const cache = globalThis as typeof globalThis & {
-  marryMintPhotos?: { database: Db; ready: Promise<void> };
+  marryMintS3Photos?: { database: Db; ready: Promise<void> };
 };
 
 export async function ensureGalleryStorage() {
@@ -17,19 +17,19 @@ export async function ensureGalleryStorage() {
   ]);
   const database = mongoose.connection.db;
   if (!database) throw new Error("Gallery storage is unavailable.");
-  if (cache.marryMintPhotos?.database === database) {
-    await cache.marryMintPhotos.ready;
+  if (cache.marryMintS3Photos?.database === database) {
+    await cache.marryMintS3Photos.ready;
     return mongoose;
   }
   const ready = (async () => {
     await Photo.createCollection();
     await Photo.createIndexes();
   })().catch(() => {
-    if (cache.marryMintPhotos?.ready === ready)
-      cache.marryMintPhotos = undefined;
+    if (cache.marryMintS3Photos?.ready === ready)
+      cache.marryMintS3Photos = undefined;
     throw new Error("Unable to prepare gallery storage.");
   });
-  cache.marryMintPhotos = { database, ready };
+  cache.marryMintS3Photos = { database, ready };
   await ready;
   return mongoose;
 }

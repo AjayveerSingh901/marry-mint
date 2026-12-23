@@ -38,6 +38,6 @@ it("validates current upload reservations after a development schema reload", as
     "errors.filename",
   );
   const { Photo } = await import("./model");
-  expect(Photo.collection.name).toBe("photos");
+  expect(Photo.collection.name).toBe("s3_photos");
   await expect(new Photo(reservation).validate()).resolves.toBeUndefined();
 });

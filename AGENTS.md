@@ -6,6 +6,8 @@ Marry Mint is a wedding planning application for Indian couples and families.
 The public website is https://marrymint.site. The existing repository contains
 a substantial working implementation and a milestone history.
 
+Use the [documentation map](docs/README.md#documentation-map) to find the relevant guides.
+
 Before continuing work:
 
 1. Read [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for the current feature
@@ -18,6 +20,27 @@ Before continuing work:
    tests. Preserve existing user changes. Treat the supplied design documents
    as requirements and design context, and verify implementation against code.
 
+## Required development workflow
+
+Use [DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) for every feature,
+fix and documentation change. Continue on `dev`. Check the
+[delivery tracker](docs/PROJECT_STATUS.md#delivery-tracker) before resuming.
+Keep unrelated changes separate. Follow the requested stage and respect holds.
+
+1. **Implement** the agreed scope, add meaningful tests and record checks.
+2. **Review** the relevant diff, roles, tenant boundaries, failure paths and
+   coverage. Record findings by severity with file references.
+3. **Fix and recheck** findings. Record dispositions or “No fixes needed”.
+4. **Manually test** the affected journeys and report actual results and gaps.
+   For documentation, follow the guides and check references. Obtain explicit
+   owner acceptance before delivery.
+5. **Commit and push** only with owner authorization. Inspect the staged diff
+   and verify the remote commit on `dev`. Deployment is a separate decision.
+
+Workflow approval alone does not authorize a commit, push or deployment.
+When work pauses, update the tracker with the next stage, evidence and holds.
+Discussion-only requests remain read-only.
+
 ## Current product scope
 
 - Public homepage, signup/login/logout, password recovery, wedding onboarding,
@@ -26,8 +49,7 @@ Before continuing work:
   Expenses, and My Vendors have persistent application flows.
 - Guest invitations use private account-free links and manual WhatsApp sharing
   and reminders. Resend supports team invitations and password recovery.
-- Gallery supports private media, direct uploads to R2 or creator-owned Google
-  Drive, guest upload/view/download settings, and Admin photo review.
+- Gallery uses private Amazon S3 for direct uploads, guest upload/view/download settings, and Admin photo review.
 - Live Wedding supports a team-managed YouTube link and a standalone guest
   watch page. Notifications and Settings are implemented.
 - Terms, Privacy Policy, and homepage contact/social links are implemented.
@@ -58,8 +80,8 @@ can continue without depending on the previous chat history.
 
 - One Next.js App Router application using TypeScript strict mode and Tailwind CSS.
 - Use npm and commit package-lock.json. Do not add another package manager's lockfile.
-- The scaffold runs without provider credentials. Add MongoDB Atlas and Mongoose
-  with authentication; add other integrations when their features are implemented.
+- Public pages and default checks run without credentials. Authentication uses
+  MongoDB Atlas and Mongoose. Add providers only for approved features.
 - Run basic checks from the start and expand meaningful tests with each feature.
 - Use Node.js 22 (the baseline is recorded in .nvmrc).
 - Use Biome for code linting and Prettier for formatting.
@@ -94,7 +116,7 @@ node_modules/next/dist/docs/.
 - Keep business logic out of pages and route handlers. Prefer functions and concrete
   repositories over generic frameworks or speculative abstractions.
 
-## Domain requirements for upcoming work
+## Domain requirements
 
 - Wedding is the tenant boundary. Resolve access from the session and current
   membership, never a client-supplied weddingId. Scope queries and referenced
@@ -106,8 +128,8 @@ node_modules/next/dist/docs/.
 - Use Zod for external inputs and Mongoose for persistence constraints.
 - Use integer paise for money and the documented date/time conventions.
 - Keep secrets out of browser bundles, logs, errors, and tracked files.
-- R2 or Google Drive receives photo upload binaries directly, according to the
-  current wedding's approved storage configuration. Do not add Redis, microservices, realtime,
+- Private Amazon S3 receives direct uploads. Enforce 1 GB per wedding and
+  retain gallery photos until manual deletion. Do not add Redis, microservices, realtime,
   analytics SDKs, or provider adapters before they are needed and in scope.
 
 ## Commands and verification
@@ -124,8 +146,6 @@ Use npm.cmd instead of npm when PowerShell blocks npm.ps1 on this machine.
 | npm run test:watch | Watch unit tests                                         |
 | npm run db:check   | Opt-in live database connection and authentication check |
 | npm run auth:check | Isolated registration, session, and transaction checks   |
-| npm run r2:dev     | Start local Wrangler R2 simulator                        |
-| npm run r2:check   | Opt-in local R2 storage smoke check                      |
 
 Type checking generates Next.js types before tsc. Never rely on the build to run
 lint. For changes, run relevant checks and the production build when affected.
@@ -133,6 +153,7 @@ Add tests for meaningful rules and failure cases, rather than implementation
 snapshots or tests that only check static text. Keep database/provider integration
 tests isolated from production and separate from credential-free default checks.
 
-Preserve the supplied design docs unless the task includes updating them. Keep
-new decisions and feature status accurate in docs/APP_ARCHITECTURE.md. When asked
+Preserve the supplied design docs unless the task includes updating them. Record
+architecture decisions in docs/APP_ARCHITECTURE.md and delivery evidence in
+docs/PROJECT_STATUS.md. When asked
 for discussion only, inspect and propose without modifying files or installing tools.

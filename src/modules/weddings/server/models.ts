@@ -50,13 +50,6 @@ const weddingSchema = new Schema(
       guestUploadsEnabled: { type: Boolean, default: false },
       guestViewingEnabled: { type: Boolean, default: false },
       guestDownloadsEnabled: { type: Boolean, default: false },
-      drive: {
-        folderId: String,
-        stagingFolderId: String,
-        subject: String,
-        refresh: { type: String, select: false },
-        connected: { type: Boolean, default: false },
-      },
     },
     createdByUserId: {
       type: Schema.Types.ObjectId,

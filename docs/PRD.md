@@ -1,8 +1,67 @@
-# marry-mint · Product Requirements Document
+# Marry Mint product requirements
 
-> **Design baseline.** For current implementation and verification, see the
-> [repository guide](README.md) and [feature inventory](PROJECT_STATUS.md#current-feature-inventory).
-> Historical implementation notes may describe a different checkout.
+Marry Mint helps Indian couples and families plan one wedding together. Team
+members sign in. Guests use private links to respond, share photos or watch
+a livestream without an account.
+
+[Feature scope](#feature-scope) · [Acceptance criteria](#acceptance-criteria) ·
+[Original requirements](#original-design-baseline) · [Verification history](PROJECT_STATUS.md)
+
+## Feature scope
+
+The section numbers refer to the original PRD below. Implemented means the
+workflow exists in this checkout. See the [feature inventory](PROJECT_STATUS.md#current-feature-inventory)
+for coverage and release gaps.
+
+| PRD | User goal | Scope in this checkout |
+| --- | --- | --- |
+| 9.1–9.4 | Create an account, start a wedding and invite collaborators | Implemented, including password recovery, dashboard and role controls |
+| 9.5–9.6 | Coordinate ceremonies and responsibilities | Implemented events, tasks and deadlines. Assignment deferred |
+| 9.7–9.11 | Invite a household to selected events and collect one editable RSVP | Implemented private invitations and group responses |
+| 9.12–9.14 | Deliver invitations and reminders | Manual WhatsApp sharing implemented. Automated guest email and reminders planned |
+| 9.15–9.16 | Track spending and suppliers | Implemented paid expenses, manual vendors and linked expenses |
+| 9.17 | Find new vendors | Planned discovery |
+| 9.18–9.19 | Publish a themed wedding website | Planned. The workspace has a placeholder only |
+| 9.20–9.22 | Collect and review photos | Implemented private S3 gallery, event filters, General memories and guest controls |
+| 9.23 | Share the gallery by QR code | Planned |
+| 9.24–9.25 | Share a stream and manage wedding settings | Implemented standalone YouTube watch page and workspace settings |
+
+Notifications surface work that needs attention. The public homepage uses
+illustrative content. Guest email automation is separate from existing team
+invitation and password recovery email.
+
+## Acceptance criteria
+
+1. A member belongs to one wedding at a time. Members cannot reach another
+   wedding by changing a resource ID. Only Admins manage membership and at
+   least one Admin must remain.
+2. A guest group sees only invited events. Updating its RSVP replaces the
+   group response. A WhatsApp share requires the organiser to send it.
+3. A vendor agreement alone never increases paid expenses. Recorded payments
+   contribute to spending totals.
+4. The creator Admin controls guest uploads, viewing and downloads. Admins
+   review photos. Guests can see only approved, ready photos when viewing is
+   enabled. Downloads also require the download setting.
+5. Each wedding has 1 GB (1,000,000,000 bytes) shared by team and guests.
+   Active reservations count. A file fitting exactly is allowed. An excess
+   upload is refused before signing. Retain published photos until manual
+   deletion, including rejected photos. The fresh gallery excludes legacy media.
+6. A paused or unavailable stream shows an unavailable state on the guest
+   page. Resuming the stream keeps its private link.
+
+The original V1 release plan describes intended scope. Review open questions
+about imports, analytics and scheduled delivery before planning those features.
+
+## Original design baseline
+
+<details>
+<summary>Expand the original numbered requirements, examples and amendments</summary>
+
+This section preserves the original design for traceability. Its status labels
+refer to the design at the time. Keep requirements that remain in scope.
+Use the current sections above for implemented behavior. Record unresolved
+differences in the [decision register](APP_ARCHITECTURE.md#source-documents-and-unresolved-decisions)
+before changing behavior. A later date alone does not settle a conflict.
 
 > **Version:** V1  
 > **Status:** Approved for System Design  
@@ -1553,3 +1612,5 @@ If it introduces significant complexity without meaningfully improving the core 
 The objective of V1 is not to build every possible wedding-related feature.
 
 The objective is to build a cohesive product that a real Indian family could genuinely use for their wedding.
+
+</details>

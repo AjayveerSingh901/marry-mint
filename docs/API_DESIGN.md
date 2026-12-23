@@ -1,8 +1,128 @@
-# marry-mint · REST API Design Document
+# Marry Mint REST API
 
-> **Design baseline.** For current implementation and verification, see the
-> [repository guide](README.md) and [feature inventory](PROJECT_STATUS.md#current-feature-inventory).
-> Historical implementation notes may describe a different checkout.
+[Endpoints](#implemented-endpoints) · [Gallery contract](#gallery-contract) ·
+[Design gaps](#design-gaps) · [Original specification](#original-design-baseline)
+
+## Implemented endpoints
+
+Paths mirror the [App Router handlers](../src/app/api). Replace bracketed
+segments with an ID or token. The methods below are explicitly exported.
+A page can read an authorized service without exposing an equivalent GET route.
+
+Resolve team access from the session and active membership. Validate each
+resource in that wedding. An expected wedding ID detects stale tabs and
+never grants access. Public links grant only the operations for their purpose.
+Use the corresponding domain contracts and handler for exact payloads, status
+codes and response headers. Do not log private links, cookies or signed URLs.
+
+| Path | Methods | Access |
+| --- | --- | --- |
+| `/api/auth/forgot-password` | POST | Account flow |
+| `/api/auth/login` | POST | Account flow |
+| `/api/auth/logout` | POST | Account flow |
+| `/api/auth/reset-password` | POST | Account flow |
+| `/api/auth/reset-password/check` | POST | Account flow |
+| `/api/auth/signup` | POST | Account flow |
+| `/api/events` | GET, POST | Team member |
+| `/api/events/[eventId]` | GET, PATCH, DELETE | Team member |
+| `/api/expenses` | GET, POST | Team member |
+| `/api/expenses/[expenseId]` | GET, PATCH, DELETE | Team member |
+| `/api/expenses/summary` | GET | Team member |
+| `/api/gallery/settings` | GET, PATCH | Team reads, creator Admin writes |
+| `/api/guests` | GET, POST | Team member |
+| `/api/guests/[guestId]` | GET, PATCH, DELETE | Team member |
+| `/api/guests/[guestId]/invitation-link` | GET | Team member |
+| `/api/guests/rsvp-summary` | GET | Team member |
+| `/api/health` | GET | Public |
+| `/api/member-invitations/[token]/accept` | POST | Matching signed-in account and token |
+| `/api/members` | GET | Team member |
+| `/api/members/[membershipId]` | PATCH, DELETE | Admin |
+| `/api/members/invitations` | GET, POST | Admin |
+| `/api/members/invitations/[invitationId]` | DELETE | Admin |
+| `/api/photos` | GET, POST | Team member |
+| `/api/photos/[photoId]` | DELETE | Team member |
+| `/api/photos/[photoId]/download` | GET | Team member |
+| `/api/photos/[photoId]/media` | GET | Team member |
+| `/api/photos/[photoId]/moderation` | PATCH | Admin |
+| `/api/photos/upload-url` | POST, DELETE | Team member |
+| `/api/public/galleries/[token]/media/[photoId]` | GET | Scoped link |
+| `/api/public/galleries/[token]/photos` | POST | Scoped link |
+| `/api/public/galleries/[token]/upload-url` | POST, DELETE | Scoped link |
+| `/api/public/invitations/[token]` | GET | Scoped link |
+| `/api/public/invitations/[token]/rsvp` | POST | Scoped link |
+| `/api/public/member-invitations/[token]` | GET | Scoped link |
+| `/api/tasks` | GET, POST | Team member |
+| `/api/tasks/[taskId]` | GET, PATCH, DELETE | Team member |
+| `/api/vendors` | GET, POST | Team member |
+| `/api/vendors/[vendorId]` | GET, PATCH, DELETE | Team member |
+| `/api/wedding` | DELETE, POST, PATCH | Signed-in creation, Admin edit, creator Admin archive |
+| `/api/wedding/livestream` | GET, PATCH | Team member |
+
+## Gallery contract
+
+Use [gallery input schemas](../src/modules/gallery/contracts.ts) and the
+[gallery service](../src/modules/gallery/server/gallery.service.ts) together.
+Team uploads use `/api/photos` as the base. Guest uploads use
+`/api/public/galleries/[token]`. The earlier R2 and unmoderated examples
+in the original specification are superseded.
+
+1. **Reserve.** POST to the base plus `/upload-url` with `filename`, `mimeType`,
+   `sizeBytes` and optional nullable `eventId`. Team reservations also require
+   `expectedWeddingId`. Each JPEG, PNG or WebP may be up to 10 MiB. The client
+   accepts up to 20 files per batch. A successful response has `data.uploadUrl`,
+   `data.objectKey` and `data.expiresAt`.
+2. **Upload.** PUT the matching bytes directly to the signed S3 URL with the
+   requested Content-Type. The link expires in ten minutes. Do not send the
+   application session cookie to storage. After a failed PUT, DELETE on the
+   upload-url route with the confirmation body releases the reservation.
+   Quota is held for at most ten minutes before confirmation.
+3. **Confirm.** POST to the team base or guest base plus `/photos` with
+   the original file fields, matching event
+   and staging `objectKey`. Omit `expectedWeddingId` on confirmation. The
+   server checks size, MIME, signature and a Sharp decode of one still image
+   up to 64 million pixels. Late confirmations recheck capacity for up to
+   24 hours after PUT expiry. Successful confirmation returns `data.id`. A repeated confirmation
+   of a matching READY upload returns its existing ID.
+4. **List and review.** Team GET accepts `eventId` (including `other`),
+   `moderation`, `cursor` and `limit` (default 24, maximum 48). The result
+   contains `data`, `total` and `pagination.nextCursor`. Admin moderation PATCH
+   takes `expectedWeddingId` and a `decision` of APPROVED or REJECTED.
+5. **Share.** Settings PATCH requires `expectedWeddingId` and at least one of
+   `guestUploadsEnabled`, `guestViewingEnabled` or `guestDownloadsEnabled`.
+   Guest reads require viewing plus READY and APPROVED. Guest downloads
+   also require downloads enabled. The team download endpoint returns
+   a relative media path in `data.url`. Media requests recheck authorization
+   and stream content with no-store.
+6. **Remove.** Team DELETE on the photo ID persists DELETING before S3 removal.
+   This hides the record and charges quota until DELETED. Retry the same
+   DELETE after an interruption. Rejecting a photo only changes its guest visibility.
+
+| Failure | HTTP | Client action |
+| --- | --- | --- |
+| `GALLERY_FULL` | 409 | Free space or wait for reservations to expire. The shared limit is 1 GB |
+| `WEDDING_CHANGED` | 409 | Reload the workspace and check the active wedding |
+| `UPLOAD_EXPIRED` | 409 | Start a new upload |
+| `INVALID_PHOTO` | 422 | Check the file format and size |
+| `PHOTO_STORAGE_UNAVAILABLE` | 503 | Retry later and check server configuration |
+
+## Design gaps
+
+The baseline also describes vendor discovery, a published website, automated
+guest mail and scheduled jobs. Those endpoints are proposals. Resolve scheduler
+method and authorization before implementing jobs. Stable guest sharing secrets
+follow the scoped rules in sections 44 and 108. See the
+[decision register](APP_ARCHITECTURE.md#source-documents-and-unresolved-decisions).
+
+## Original design baseline
+
+<details>
+<summary>Expand the original numbered requirements, examples and amendments</summary>
+
+This section preserves the original design for traceability. Its status labels
+refer to the design at the time. Keep requirements that remain in scope.
+Use the current sections above for implemented behavior. Record unresolved
+differences in the [decision register](APP_ARCHITECTURE.md#source-documents-and-unresolved-decisions)
+before changing behavior. A later date alone does not settle a conflict.
 
 > **Version:** V1  
 > **Architecture:** Modular Monolith  
@@ -3810,3 +3930,5 @@ settings and QR remain deferred.
 - Private metadata and URL responses use Cache-Control: no-store. Provider
   failures are mapped to a generic storage-unavailable error without logging
   keys, credentials, signed URLs or raw provider responses.
+
+</details>

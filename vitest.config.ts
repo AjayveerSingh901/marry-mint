@@ -13,13 +13,15 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: "node",
     include:
-      mode === "auth-database"
-        ? ["src/modules/auth/server/registration.integration.ts"]
-        : mode === "database"
-          ? ["src/server/db/connection.integration.ts"]
-          : mode === "local-r2"
-            ? ["src/server/storage/r2-local.integration.ts"]
-            : ["src/**/*.test.ts"],
+      mode === "gallery-database"
+        ? ["src/modules/gallery/server/quota.integration.ts"]
+        : mode === "gallery-s3"
+          ? ["src/server/storage/s3.integration.ts"]
+          : mode === "auth-database"
+            ? ["src/modules/auth/server/registration.integration.ts"]
+            : mode === "database"
+              ? ["src/server/db/connection.integration.ts"]
+              : ["src/**/*.test.ts"],
     clearMocks: true,
   },
 }));

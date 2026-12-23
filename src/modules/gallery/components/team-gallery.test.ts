@@ -10,11 +10,20 @@ vi.mock("next/navigation", () => ({
 const weddingId = "a".repeat(24);
 const eventId = "b".repeat(24);
 
-function renderGallery(creator: boolean, driveConfigured: boolean) {
+function renderGallery(
+  creator: boolean,
+  moderation: "PENDING" | "REJECTED" | "APPROVED" = "PENDING",
+) {
   return renderToStaticMarkup(
     createElement(TeamGallery, {
       weddingId,
       creator,
+      usage: {
+        bytes: 600_000_000,
+        reserved: 100_000_000,
+        available: 400_000_000,
+      },
+      removals: [],
       reviewer: creator,
       settings: {
         guestUploadsEnabled: false,
@@ -22,42 +31,41 @@ function renderGallery(creator: boolean, driveConfigured: boolean) {
         guestDownloadsEnabled: false,
         guestUploadUrl: null,
         storageReady: true,
-        driveStatus: "disconnected",
-        driveConfigured,
       },
       events: [],
       photos: [],
       total: 0,
       filter: eventId,
-      moderation: "PENDING",
+      moderation,
       nextCursor: null,
     }),
   );
 }
 
-it("keeps the creator's review filters inside the Drive card during setup", () => {
-  const html = renderGallery(true, false);
-  const card = html.match(
-    /<section[^>]*aria-labelledby="drive-title".*?<\/section>/,
-  )?.[0];
-  expect(card).toMatch(
-    /<button[^>]*disabled="">Connect Google Drive<\/button>/,
-  );
-  expect(card).toContain("Google Drive setup is required");
-  expect(card).toContain("Filter photos by review status");
-  expect(card).toContain(`eventId=${eventId}&amp;moderation=PENDING`);
-  expect(card).toContain('aria-current="page">Pending review');
-});
+it.each([true, false])(
+  "keeps event and review filters together for creator=%s",
+  (creator) => {
+    const html = renderGallery(creator);
+    expect(html).toContain(`eventId=${eventId}&amp;moderation=PENDING`);
+    expect(html).toContain('aria-current="page">Pending review');
+  },
+);
 
-it("links the creator to Drive authorization when configured", () => {
-  const html = renderGallery(true, true);
-  expect(html).toContain(
-    `href="/api/gallery/drive/connect?weddingId=${weddingId}">Connect Google Drive`,
-  );
-});
-
-it("keeps review filters accessible to team members without Drive controls", () => {
-  const html = renderGallery(false, true);
-  expect(html).toContain("Filter photos by review status");
-  expect(html).not.toContain("Connect Google Drive");
+it.each([
+  ["REJECTED", "No rejected photos"],
+  ["APPROVED", "No approved photos yet"],
+  ["PENDING", "No photos pending review"],
+] as const)(
+  "distinguishes %s results from an empty wedding",
+  (filter, label) => {
+    const html = renderGallery(false, filter);
+    expect(html).toContain(label);
+    expect(html).not.toContain("No wedding photos yet");
+  },
+);
+it("shows combined wedding usage including reservations", () => {
+  const html = renderGallery(true);
+  expect(html).toMatch(/<meter[^>]*max="1000000000"[^>]*value="600000000"/);
+  expect(html).toContain("400.0 MB");
+  expect(html).toContain("100.0 MB reserved");
 });

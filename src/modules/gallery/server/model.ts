@@ -19,17 +19,18 @@ const photoSchema = new Schema(
     },
     uploadKey: { type: String, required: true, unique: true },
     objectKey: { type: String, required: true, unique: true },
-    driveFileId: { type: String, default: null },
     moderation: { type: String, enum: moderationStates, default: "PENDING" },
     status: {
       type: String,
-      enum: ["PENDING", "READY", "DELETED"],
+      enum: ["PENDING", "CANCELLED", "READY", "DELETING", "DELETED"],
       required: true,
     },
     expiresAt: { type: Date, required: true },
   },
-  { collection: "photos", timestamps: true },
+  { collection: "s3_photos", timestamps: true },
 );
+// Cover the quota sum and bound the pending scan by reservation expiry.
+photoSchema.index({ weddingId: 1, status: 1, expiresAt: 1, sizeBytes: 1 });
 photoSchema.index({ weddingId: 1, status: 1, createdAt: -1, _id: -1 });
 photoSchema.index({
   weddingId: 1,

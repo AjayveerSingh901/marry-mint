@@ -42,18 +42,13 @@ const sections: LegalSection[] = [
     ),
   },
   {
-    id: "photos-and-drive",
-    title: "Wedding photos and Google Drive",
+    id: "photos",
+    title: "Wedding photos",
     content: (
       <>
         <p>
-          The Admin who created the wedding can connect their Google Drive
-          account. Marry Mint creates a private gallery folder and uses Google’s
-          file-specific permission to create, read, and manage gallery files. We
-          save a Google account identifier, folder and file references, photo
-          review status, and an encrypted connection credential. Connecting
-          Drive leaves existing Cloudflare R2 photos in their original storage
-          location.
+          Marry Mint stores wedding photos privately in Amazon S3. We keep file
+          details and review status to manage access.
         </p>
         <p>
           Wedding Admins and Managers can view and download team gallery photos.
@@ -76,14 +71,10 @@ const sections: LegalSection[] = [
           unavailable.
         </li>
         <li>
-          <strong>Photos.</strong> Removing a photo moves the Google Drive file
-          to Trash or deletes the Cloudflare R2 file. Marry Mint keeps a record
-          of the removal. Downloaded copies may remain with recipients.
-        </li>
-        <li>
-          <strong>Google Drive.</strong> Disconnecting Drive removes the saved
-          connection credential. Your Drive folder and photos remain in your
-          Google account.
+          <strong>Photos.</strong> We retain gallery photos until manually
+          deleted. Removing a photo deletes the file from Amazon S3. Marry Mint
+          keeps a record of the removal. Downloaded copies may remain with
+          recipients.
         </li>
         <li>
           <strong>Weddings.</strong> Delete wedding archives the workspace,

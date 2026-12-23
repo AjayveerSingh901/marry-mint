@@ -25,10 +25,7 @@ export async function galleryResponse(
       ? Response.json(result, { headers })
       : dataResponse(result, { headers });
   } catch (error) {
-    if (
-      error instanceof AppError &&
-      ["PHOTO_STORAGE_UNAVAILABLE", "DRIVE_UNAVAILABLE"].includes(error.code)
-    )
+    if (error instanceof AppError && error.code === "PHOTO_STORAGE_UNAVAILABLE")
       return Response.json(
         { error: { code: error.code, message: error.message } },
         { status: 503, headers },

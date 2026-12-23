@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const photoTypes = ["image/jpeg", "image/png", "image/webp"] as const;
+export const maxWeddingBytes = 1_000_000_000;
 export const maxPhotoBytes = 10 * 1024 * 1024;
 export const maxPhotoBatch = 20;
 export const galleryTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);

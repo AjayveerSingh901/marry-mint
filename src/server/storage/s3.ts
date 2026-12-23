@@ -9,49 +9,29 @@ import {
   S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import sharp from "sharp";
 import { z } from "zod";
-import type { PhotoInput } from "@/modules/gallery/contracts";
+import { maxPhotoBytes, type PhotoInput } from "@/modules/gallery/contracts";
 import { matchesPhotoSignature } from "@/modules/gallery/photo-format";
 import { AppError } from "@/server/http/errors";
 
 const config = z
   .object({
-    R2_ACCOUNT_ID: z.string().regex(/^[a-f0-9]{32}$/i),
-    R2_ACCESS_KEY_ID: z.string().min(1),
-    R2_SECRET_ACCESS_KEY: z.string().min(1),
-    R2_BUCKET_NAME: z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/),
+    S3_REGION: z.string().regex(/^[a-z]{2}-[a-z]+-\d+$/),
+    S3_BUCKET_NAME: z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/),
+    S3_ACCESS_KEY_ID: z.string().trim().min(1),
+    S3_SECRET_ACCESS_KEY: z.string().trim().min(1),
+    S3_SESSION_TOKEN: z.string().optional(),
   })
   .safeParse(process.env);
-
-const localSimulator =
-  process.env.NODE_ENV === "development" &&
-  process.env.R2_LOCAL_SIMULATOR === "true";
-
-// These credentials work only with the loopback Wrangler binding.
-const connection = localSimulator
-  ? {
-      endpoint: "http://127.0.0.1:8787/cdn-cgi/local/r2/s3",
-      bucket: "marry-mint-gallery-local",
-      accessKeyId: "marry-mint-local",
-      secretAccessKey: "marry-mint-local-only",
-    }
-  : config.success
-    ? {
-        endpoint: `https://${config.data.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-        bucket: config.data.R2_BUCKET_NAME,
-        accessKeyId: config.data.R2_ACCESS_KEY_ID,
-        secretAccessKey: config.data.R2_SECRET_ACCESS_KEY,
-      }
-    : null;
-
+const connection = config.data;
 const client = connection
   ? new S3Client({
-      region: "auto",
-      endpoint: connection.endpoint,
-      forcePathStyle: true,
+      region: connection.S3_REGION,
       credentials: {
-        accessKeyId: connection.accessKeyId,
-        secretAccessKey: connection.secretAccessKey,
+        accessKeyId: connection.S3_ACCESS_KEY_ID,
+        secretAccessKey: connection.S3_SECRET_ACCESS_KEY,
+        sessionToken: connection.S3_SESSION_TOKEN || undefined,
       },
       requestChecksumCalculation: "WHEN_REQUIRED",
       responseChecksumValidation: "WHEN_REQUIRED",
@@ -71,7 +51,7 @@ export function storageUnavailable() {
 
 function storage() {
   if (!client || !connection) throw storageUnavailable();
-  return { client, Bucket: connection.bucket };
+  return { client, Bucket: connection.S3_BUCKET_NAME };
 }
 
 async function provider<T>(action: () => Promise<T>) {
@@ -118,6 +98,37 @@ function invalidPhoto() {
   );
 }
 
+// Validate a bounded full decode without rewriting the original object.
+export async function validatePhoto(bytes: Uint8Array, info: PhotoInput) {
+  if (
+    bytes.length !== info.sizeBytes ||
+    bytes.length > maxPhotoBytes ||
+    !matchesPhotoSignature(bytes, info.mimeType)
+  )
+    throw invalidPhoto();
+  try {
+    const image = sharp(bytes, {
+      limitInputPixels: 64_000_000,
+      failOn: "warning",
+    });
+    const metadata = await image.metadata();
+    if (
+      `image/${metadata.format}` !== info.mimeType ||
+      (metadata.pages ?? 1) !== 1 ||
+      !metadata.width ||
+      !metadata.height
+    )
+      throw invalidPhoto();
+    await image
+      .timeout({ seconds: 10 })
+      .resize(1, 1, { fit: "fill", fastShrinkOnLoad: false })
+      .png()
+      .toBuffer();
+  } catch {
+    throw invalidPhoto();
+  }
+}
+
 export async function verifyAndCopyPhoto(
   stagingKey: string,
   finalKey: string,
@@ -133,27 +144,20 @@ export async function verifyAndCopyPhoto(
     head.ContentType !== info.mimeType
   )
     throw invalidPhoto();
-  const prefix = await provider(() =>
+  const object = await provider(() =>
     client.send(
-      new GetObjectCommand({
-        Bucket,
-        Key: stagingKey,
-        Range: "bytes=0-11",
-        IfMatch: head.ETag,
-      }),
+      new GetObjectCommand({ Bucket, Key: stagingKey, IfMatch: head.ETag }),
     ),
   );
+  const body = object.Body;
   if (
-    !prefix.Body ||
-    prefix.ContentLength === undefined ||
-    prefix.ContentLength > 12
+    !body ||
+    object.ContentLength !== info.sizeBytes ||
+    info.sizeBytes > maxPhotoBytes
   )
     throw invalidPhoto();
-  const bytes = await provider(
-    () =>
-      prefix.Body?.transformToByteArray() ?? Promise.resolve(new Uint8Array()),
-  );
-  if (!matchesPhotoSignature(bytes, info.mimeType)) throw invalidPhoto();
+  const bytes = await provider(() => body.transformToByteArray());
+  await validatePhoto(bytes, info);
   await provider(() =>
     client.send(
       new CopyObjectCommand({
@@ -171,21 +175,16 @@ export async function verifyAndCopyPhoto(
   );
 }
 
-export async function signPhotoRead(key: string, attachment?: string) {
+export async function readPhotoObject(key: string) {
   const { client, Bucket } = storage();
-  return provider(() =>
-    getSignedUrl(
-      client,
-      new GetObjectCommand({
-        Bucket,
-        Key: key,
-        ...(attachment && {
-          ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(attachment).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16)}`)}`,
-        }),
-      }),
-      { expiresIn: 900 },
-    ),
-  );
+  return provider(async () => {
+    const result = await client.send(
+      new GetObjectCommand({ Bucket, Key: key }),
+      { abortSignal: AbortSignal.timeout(30_000) },
+    );
+    if (!result.Body) throw storageUnavailable();
+    return result.Body.transformToWebStream();
+  });
 }
 
 export async function deletePhotoObject(key: string) {
